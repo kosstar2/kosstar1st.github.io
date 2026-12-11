@@ -1,0 +1,14 @@
+{
+  "name": "kosstar1st-github-io",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SCP-KΣ-0001 «kosstar the 1st» — интерактивный веб-ARG на GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/smoke-check.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-check:
+    name: Smoke-check (синтаксис, разметка, ссылки, EN/RU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Зависимостей нет — install не нужен, поэтому шаг быстрый и офлайн-устойчивый.
+      - name: node / npm версии
+        run: node -v && npm -v
+
+      - name: npm run check
+        run: npm run check
+
+  static-preview:
+    name: Статика отдаётся как на Pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Поднимаем serve.mjs и проверяем ключевые маршруты: главная, обе локали,
+      # 404, ОРАКУЛ, ассеты. Так ловятся ошибки путей, которые не видит grep.
+      - name: Поднять превью и обойти маршруты
+        run: |
+          node scripts/serve.mjs &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8000/ && break
+            sleep 0.3
+          done
+          status=0
+          for route in / /ru/ /index.html /ru/index.html /oracle.html /ru/oracle.html /404.html /ru/404.html /styles.css /script.js /logs.js /boot.mp3 /decrypt.mp3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$route")
+            echo "$route -> $code"
+            [ "$code" = "200" ] || status=1
+          done
+          kill $SERVER_PID
+          exit $status

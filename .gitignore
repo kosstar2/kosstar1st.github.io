@@ -1,0 +1,21 @@
+# зависимости (проект собирается без них, но на всякий случай)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# системный мусор
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# редакторы
+.vscode/
+.idea/
+*.swp
+
+# служебные каталоги песочниц и тулинга
+.arena/
+.cache/
+dist/
+coverage/
+.wrangler/
