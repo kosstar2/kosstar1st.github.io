@@ -145,6 +145,7 @@ function attributesOf(rawTag) {
 
 const JS_FILES = walk(ROOT).filter((f) => f.endsWith(".js"));
 const HTML_FILES = walk(ROOT).filter((f) => f.endsWith(".html"));
+const tracked = walk(ROOT);
 const tempDir = mkdtempSync(path.join(tmpdir(), "scp-smoke-"));
 
 function checkSyntax(file, code, label) {
@@ -313,13 +314,53 @@ for (const [enPath, ruPath] of LOCALE_PAIRS) {
   }
 }
 
-/* --------------------------------------------------- 4. прочие инварианты */
 
-const tracked = walk(ROOT);
+/* ------------------------------------- 5. запрет отовсюду-удалённых CDN (Этап 1) */
+
+/** Этих внешних зависимостей в проекте больше быть не должно. */
+const BANNED_EXTERNALS = [
+  { re: /cdn\.jsdelivr\.net\/npm\/@tailwindcss\/browser/, why: "Tailwind-CDN удалён: стили пишутся вручную" },
+  { re: /fonts\.googleapis\.com/, why: "Google Fonts заменены локальными woff2 в assets/fonts" },
+  { re: /fonts\.gstatic\.com/, why: "Google Fonts заменены локальными woff2 в assets/fonts" },
+  { re: /unpkg\.com\/world-atlas/, why: "карта ОРАКУЛ берётся из assets/countries-110m.json" },
+  { re: /cdn\.jsdelivr\.net\/npm\/world-atlas/, why: "карта ОРАКУЛ берётся из assets/countries-110m.json" },
+];
+
 for (const file of tracked) {
   const relPath = rel(file);
-  if (relPath.endsWith(".mp3") && statSync(file).size > ASSET_WARN_BYTES) {
-    warn(relPath, 0, `аудио ${(statSync(file).size / 1024 / 1024).toFixed(1)} МБ — кандидат на перекодирование`);
+  if (!/\.(html|css|js)$/.test(relPath)) continue;
+  const text = readFileSync(file, "utf8");
+  for (const banned of BANNED_EXTERNALS) {
+    if (banned.re.test(text) && !relPath.startsWith("scripts/")) {
+      const index = text.search(banned.re);
+      err(relPath, text.slice(0, index).split("\n").length, `внешняя зависимость вернулась: ${banned.why}`);
+    }
+  }
+}
+
+/* ---------------------------------- 6. локальные шрифты на месте и только woff2 */
+
+const FONTS_DIR = path.join(ROOT, "assets/fonts");
+if (existsSync(FONTS_DIR)) {
+  for (const font of readdirSync(FONTS_DIR)) {
+    if (!font.endsWith(".woff2")) err("assets/fonts", 0, `лишний файл ${font} — держим только woff2`);
+    if (statSync(path.join(FONTS_DIR, font)).size > 40 * 1024) {
+      warn("assets/fonts", 0, `${font} >40 КБ — проверьте, не попал ли лишний сабсет`);
+    }
+  }
+  const css = readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  for (const [, file] of css.matchAll(/url\("\.\/assets\/fonts\/([^"]+)"\)/g)) {
+    if (!existsSync(path.join(FONTS_DIR, file))) err("styles.css", 0, `@font-face ссылается на отсутствующий ${file}`);
+  }
+}
+
+/* --------------------------------------------------- 4. прочие инварианты */
+
+for (const file of tracked) {
+  const relPath = rel(file);
+  const size = statSync(file).size;
+  if (relPath.endsWith(".mp3") && size > ASSET_WARN_BYTES) {
+    warn(relPath, 0, `аудио ${(size / 1024 / 1024).toFixed(1)} МБ — кандидат на перекодирование`);
   }
 }
 

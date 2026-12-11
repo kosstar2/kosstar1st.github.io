@@ -4,13 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>[ДАННЫЕ УДАЛЕНЫ] — ФОНД SCP</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="../styles.css" />
     <style>
       :root {
@@ -43,6 +36,10 @@
         background: radial-gradient(ellipse at center,
           transparent 42%, rgba(0,0,0,.6) 100%);
       }
+      /* Базовый сброс вместо удалённого Tailwind. */
+      h1, h2, h3, h4, h5, h6, p, figure, blockquote, ul, ol { margin: 0; padding: 0; }
+      ul, ol { list-style: none; }
+      main { display: block; }
       main {
         position: relative;
         z-index: 2;
@@ -104,7 +101,7 @@
         [ДАННЫЕ УДАЛЕНЫ] · этого документа не существует<span class="blink">_</span>
       </div>
       <div class="submsg">обнаружена сохранённая копия в базе данных</div>
-      <a class="return-link" href="./index.html">▸ ВЕРНУТЬСЯ К ДЕЛУ SCP-KΣ-0001</a>
+      <a class="return-link" href="../index.html">▸ ВЕРНУТЬСЯ К ДЕЛУ SCP-KΣ-0001</a>
     </main>
 
     <div id="site-terminal" class="site-terminal hidden" aria-hidden="true">
@@ -195,7 +192,7 @@
             termLog("Возврат к SCP-KΣ-0001...", "sys");
           }, 10700);
           setTimeout(function () {
-            window.location.href = "./index.html";
+            window.location.href = "../index.html";
           }, 700);
         }
         var COMMANDS = {

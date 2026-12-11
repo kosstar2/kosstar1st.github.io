@@ -264,7 +264,12 @@
     } catch (e) {}
     return false;
   }
-  function resolve404Path() { return "./404.html"; }
+  // Страницы лежат в двух локалях: корень (en) и ru/. Считаем префикс из URL,
+  // чтобы команда oracle из RU-документа открывала RU-панель.
+  function localePrefix() {
+    return /\/ru\//i.test(window.location.pathname) ? "../" : "./";
+  }
+  function resolve404Path() { return localePrefix() + "404.html"; }
   function redirectToErasedDocument() { window.location.replace(resolve404Path()); }
   function checkErasureOnLoad() {
     if (!isErasureActive()) return false;
@@ -1178,7 +1183,8 @@
     el.className = "custom-cursor";
     var img = document.createElement("img");
     var isSubdir = /\/ru\//i.test(window.location.pathname);
-    img.src = (isSubdir ? "../" : "./") + "cursor.png";
+    // 96×96 достаточно: курсор отображается 42×42 и на retina-экранах.
+    img.src = (isSubdir ? "../" : "./") + "assets/cursor-96.png";
     img.alt = "";
     img.draggable = false;
     el.appendChild(img);
@@ -2091,7 +2097,7 @@
   }
 
   function openOraclePanel() {
-    var url = "./oracle.html";
+    var url = localePrefix() + "oracle.html";
     window.open(url, "_blank", "noopener");
     termLog(
       lang === "en"
@@ -2180,7 +2186,7 @@
   }
 
   function handleOracleCommand() {
-    var oracleUrl = "./oracle.html";
+    var oracleUrl = localePrefix() + "oracle.html";
     termLog(
       T(
         "[ORACLE] Launching ORACLE Control Panel in new tab...",

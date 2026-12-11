@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>og-image</title>
+    <style>
+      /* ---------------------------------------------------------------
+         Шаблон картинки для соцсетей (1200×630). Рендерить headless-браузером:
+           chromium --headless --screenshot=assets/og-image.png \
+                    --window-size=1200,630 --hide-scrollbars \
+                    file://$PWD/scripts/og-image.html
+         Ручной вариант: открыть в браузере и снять скриншот окна 1200×630.
+         Шрифты — те же woff2, что и на сайте (../assets/fonts).
+         --------------------------------------------------------------- */
+      @font-face {
+        font-family: "VT323";
+        src: url("../assets/fonts/vt323-latin-400-normal.woff2") format("woff2");
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Share Tech Mono";
+        src: url("../assets/fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Spectral";
+        src: url("../assets/fonts/spectral-latin-400-normal.woff2") format("woff2");
+        font-display: block;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        background: #050505;
+        color: #cbcbc4;
+        font-family: "Spectral", Georgia, serif;
+        position: relative;
+      }
+      .grid {
+        position: absolute; inset: 0;
+        background-image:
+          repeating-linear-gradient(0deg, rgba(179,18,27,.07) 0 1px, transparent 1px 4px),
+          repeating-linear-gradient(90deg, rgba(179,18,27,.05) 0 1px, transparent 1px 4px);
+      }
+      .vignette {
+        position: absolute; inset: 0;
+        background: radial-gradient(120% 100% at 50% 40%, transparent 35%, rgba(0,0,0,.85) 100%);
+      }
+      .frame {
+        position: absolute; inset: 26px;
+        border: 1px solid rgba(179,18,27,.45);
+      }
+      .frame::before, .frame::after {
+        content: ""; position: absolute; width: 14px; height: 14px;
+        border: 2px solid #b3121b;
+      }
+      .frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+      .frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+
+      .bar {
+        position: absolute; top: 26px; left: 26px; right: 26px;
+        display: flex; justify-content: space-between;
+        padding: 12px 18px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 15px; letter-spacing: .18em; color: #8a8a80;
+        border-bottom: 1px solid rgba(179,18,27,.35);
+      }
+      .bar b { color: #d23a42; font-weight: 400; }
+
+      .content {
+        position: absolute; left: 60px; right: 60px; top: 150px;
+      }
+      .tag {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 15px; letter-spacing: .34em; color: #d23a42;
+        margin-bottom: 18px;
+      }
+      .title {
+        font-family: "VT323", monospace;
+        font-size: 132px; line-height: .92; letter-spacing: .02em;
+        color: #e8e8e0;
+      }
+      .title .dash { color: #b3121b; }
+      .glitch {
+        position: relative; display: inline-block;
+        text-shadow: 3px 0 rgba(210,58,66,.6), -3px 0 rgba(54,224,230,.35);
+      }
+      .object {
+        margin-top: 30px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 26px; letter-spacing: .08em; color: #6b6b64;
+      }
+      .object .name { color: #cbcbc4; }
+      .object .redact {
+        display: inline-block; padding: 0 8px; background: #cbcbc4;
+        color: transparent; border-radius: 2px;
+      }
+      .footer {
+        position: absolute; left: 60px; right: 60px; bottom: 64px;
+        display: flex; justify-content: space-between; align-items: flex-end;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 15px; letter-spacing: .16em;
+      }
+      .status { color: #d23a42; }
+      .status .dot { color: #57e06a; }
+      .stamp {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 14px; letter-spacing: .28em;
+        color: rgba(210,58,66,.85);
+        border: 2px solid rgba(210,58,66,.55);
+        padding: 8px 14px;
+        transform: rotate(-6deg);
+      }
+      .scan {
+        position: absolute; inset: 0; pointer-events: none;
+        background: repeating-linear-gradient(180deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px);
+        mix-blend-mode: multiply; opacity: .55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid"></div>
+    <div class="frame"></div>
+
+    <div class="bar">
+      <span>SCP&nbsp;FOUNDATION &nbsp;▸&nbsp; OBJECT ARCHIVE</span>
+      <span>CLEARANCE: <b>4</b> &nbsp;▸&nbsp; LINK: <b>ACTIVE</b></span>
+    </div>
+
+    <div class="content">
+      <div class="tag">CLASSIFIED / LEVEL 4 PERSONNEL ONLY</div>
+      <div class="title"><span class="glitch">SCP</span><span class="dash">-</span><span class="glitch">KΣ-0001</span></div>
+      <div class="object">
+        OBJECT: <span class="name">&laquo;<span class="redact">█████████████</span> kosstar the 1st&raquo;</span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>
+        <div class="status"><span class="dot">●</span> REC &nbsp;·&nbsp; FILE STATUS: <span class="status">OPEN</span></div>
+        <div style="margin-top:8px;color:#4a4a44">VRChat → PHYSICAL REALITY · ANOMALY DETECTED</div>
+      </div>
+      <div class="stamp">NOT FOR DISTRIBUTION</div>
+    </div>
+
+    <div class="scan"></div>
+    <div class="vignette"></div>
+  </body>
+</html>
