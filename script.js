@@ -1,3 +1,5 @@
+import { t, lang } from "./src/i18n.js";
+
 (function () {
   "use strict";
 
@@ -9,38 +11,13 @@
     return arr[(Math.random() * arr.length) | 0];
   }
 
-  var lang = document.documentElement.lang === "en" ? "en" : "ru";
-  var locale = lang === "en" ? "en-GB" : "ru-RU";
-  function audit(type, detail, en, ru) {
-    if (window.SCPLogs) window.SCPLogs.add(type, detail, en, ru);
+  var locale = document.documentElement.lang === "en" ? "en-GB" : "ru-RU";
+  function audit(type, detail, label) {
+    if (window.SCPLogs) window.SCPLogs.add(type, detail, label, label);
   }
 
-  var bootLinesByLang = {
-    ru: [
-      "> ЗАЩИЩЁННЫЙ ТЕРМИНАЛ ФОНДА SCP                               ",
-      "> ЗАПУСК . . . . . . . . . . . . . . . . . . . . . . [ УСПЕХ ]",
-      "> УСТАНОВКА СОЕДИНЕНИЯ . . . . . . . . . . . . . . . [ OK ]",
-      "> ПРОВЕРКА ДОПУСКА . . . . . . . . . . . . . . . . . УРОВЕНЬ null.kosstarthe1st.w͚̙̏ͭ͡ẽ̩͍͍̈͞l̛͈̗̼̉c͉̰̲͈̅o̷̺̥͈͖͌ͪm̢̗̞̉ͣ͌ͅe͈͚̘ͮͬ͌",
-      "> РАСШИФРОВКА АРХИВА KΣ-0001 . . . . . . . . . . . . [ OK ]",
-      "> СКАНИРОВАНИЕ ЦЕЛОСТНОСТИ ФАЙЛА . . . . . . . . . . АНОМАЛИЯ",
-      "> ВНИМАНИЕ: ОБЪЕКТ РЕАГИРУЕТ НА ПРОСМОТР",
-      "> ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ПРИВЕТ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
-      "> ЗАГРУЗКА ФАЙЛА ЗАВЕРШЕНА.",
-    ],
-    en: [
-      "> SECURE TERMINAL — SCP FOUNDATION                              ",
-      "> STARTING . . . . . . . . . . . . . . . . . . . . . [ SUCCESS ]",
-      "> ESTABLISHING CONNECTION  . . . . . . . . . . . . . [ OK ]",
-      "> VERIFYING CLEARANCE  . . . . . . . . . . . . . . . LEVEL null.kosstarthe1st.w͚̙̏ͭ͡ẽ̩͍͍̈͞l̛͈̗̼̉c͉̰̲͈̅o̷̺̥͈͖͌ͪm̢̗̞̉ͣ͌ͅe͈͚̘ͮͬ͌",
-      "> DECRYPTING ARCHIVE KΣ-0001 . . . . . . . . . . . . [ OK ]",
-      "> SCANNING FILE INTEGRITY  . . . . . . . . . . . . . ANOMALY",
-      "> WARNING: OBJECT REACTS TO OBSERVATION",
-      "> ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ HELLO ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
-      "> FILE LOAD COMPLETE.",
-    ],
-  };
-  var bootLines = bootLinesByLang[lang];
-  var SKIP_LABEL = lang === "en" ? "SKIP ▸" : "ПРОПУСТИТЬ ▸";
+  var bootLines = t("boot.lines");
+  var SKIP_LABEL = t("boot.skip");
 
   var boot = document.getElementById("boot");
   var bootLog = document.getElementById("boot-log");
@@ -82,7 +59,7 @@
     if (boot) boot.classList.add("gone");
     document.body.classList.remove("boot-active", "gate-active");
     if (!document.body.classList.contains("blackout-active")) unlockBlackoutScroll();
-    audit("document", "document --open KΣ-0001", "document opened", "документ открыт");
+    audit("document", "document --open KΣ-0001", t("audit.document.opened"));
     setTimeout(function () { if (boot) boot.style.display = "none"; }, 700);
   }
 
@@ -125,7 +102,7 @@
     termEl.classList.remove("hidden");
     termEl.setAttribute("aria-hidden", "false");
     if (termInput) termInput.focus();
-    termLog(lang === "en" ? "terminal opened" : "терминал открыт", "cmd");
+    termLog(t("terminal.opened"), "cmd");
     runClearanceGlitch();
   }
   function termCloseFn() {
@@ -146,9 +123,7 @@
       if (memeticSeizureActive) {
         e.preventDefault();
         termLog(
-          lang === "en"
-            ? "[LOCKED] LANGUAGE SWITCH DENIED // MEMETIC SEIZURE IN PROGRESS"
-            : "[БЛОКИРОВКА] СМЕНА ЯЗЫКА ОТКЛОНЕНА // ИДЁТ ЗАХВАТ МЕМЕТИЧЕСКОЙ СТАБИЛЬНОСТИ",
+          t("terminal.lang.locked"),
           "err"
         );
       }
@@ -172,22 +147,16 @@
   var clearanceGlitchDone = false;
   function initTerminalLogs() {
     termLog(
-      lang === "en"
-        ? "FIELD TERMINAL v0.7.3-B // BUILD " + Date.now().toString(36)
-        : "ПОЛЕВОЙ ТЕРМИНАЛ v0.7.3-B // СБОРКА " + Date.now().toString(36),
+      t("terminal.banner", Date.now().toString(36)),
       "sys"
     );
     termLog("SESSION ID: <b>" + sessionId + "</b>", "info");
     termLog(
-      lang === "en"
-        ? "Location trace: LAT " + (50 + Math.random() * 10).toFixed(4) + " LON " + (30 + Math.random() * 10).toFixed(4) + " [IP MASKED]"
-        : "Трассировка местоположения: ШИР " + (50 + Math.random() * 10).toFixed(4) + " ДОЛ " + (30 + Math.random() * 10).toFixed(4) + " [IP СКРЫТ]",
+      t("terminal.location", (50 + Math.random() * 10).toFixed(4), (30 + Math.random() * 10).toFixed(4)),
       "info"
     );
     var clrText =
-      lang === "en"
-        ? "Clearance verification: LVL 4 REQUIRED // CURRENT: LVL 0"
-        : "Проверка допуска: ТРЕБУЕТСЯ УРОВЕНЬ 4 // ТЕКУЩИЙ: УРОВЕНЬ 0";
+      t("terminal.clearance.check");
     termAddEntry(clrText, "err");
     var allEntries = termLogEl ? termLogEl.querySelectorAll(".term-entry") : [];
     if (allEntries.length > 0) allEntries[allEntries.length - 1].id = clearanceEntryId;
@@ -212,9 +181,7 @@
     }, 1300);
     setTimeout(function () {
       termLog(
-        lang === "en"
-          ? "File access granted // Monitoring user interaction..."
-          : "Доступ к файлу предоставлен // Мониторинг действий пользователя...",
+        t("terminal.file.access"),
         "sys"
       );
     }, 2200);
@@ -305,7 +272,7 @@
       termToggle.setAttribute(
         "title",
         active
-          ? (lang === "en" ? "Open recovery terminal" : "Открыть терминал восстановления")
+          ? (t("blackout.open.recovery"))
           : ""
       );
     }
@@ -326,22 +293,22 @@
           clearInterval(blackoutCountdown);
           deactivateBlackout();
           rebootTerminal();
-          termLog(lang === "en" ? "BLACKOUT protocol no longer active — signal restored" : "Действие протокола BLACKOUT прекращено — сигнал восстановлен", "sys");
+          termLog(t("blackout.restored"), "sys");
           return;
         }
         var mm = Math.floor(diff / 60000);
         var ss = Math.floor((diff % 60000) / 1000);
         var txt = (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
         if (firstInner) firstInner.textContent =
-          (lang === "en" ? "SIGNAL LOST // BLACKOUT PROTOCOL — " : "СИГНАЛ ПОТЕРЯН // ПРОТОКОЛ BLACKOUT — ") + txt;
+          (t("blackout.signal.lost")) + txt;
       }, 1000);
       var mm0 = 10, ss0 = 0;
       if (firstInner) firstInner.textContent =
-        (lang === "en" ? "SIGNAL LOST // BLACKOUT PROTOCOL — " : "СИГНАЛ ПОТЕРЯН // ПРОТОКОЛ BLACKOUT — ") +
+        (t("blackout.signal.lost")) +
         (mm0 < 10 ? "0" : "") + mm0 + ":" + (ss0 < 10 ? "0" : "") + ss0;
     }
-    termLog(lang === "en" ? "[CRITICAL] BLACKOUT PROTOCOL ENGAGED — 10:00" : "[КРИТИЧНО] ПРОТОКОЛ BLACKOUT АКТИВИРОВАН — 10:00", "cog");
-    termLog(lang === "en" ? "Recovery terminal remains available via >_" : "Терминал восстановления доступен через >_", "warn");
+    termLog(t("blackout.engaged"), "cog");
+    termLog(t("blackout.recovery.note"), "warn");
   }
   function deactivateBlackout() {
     if (blackoutEl) blackoutEl.classList.add("hidden");
@@ -364,22 +331,20 @@
         if (diff <= 0) {
           clearInterval(blackoutCountdown);
           deactivateBlackout();
-          termLog(lang === "en" ? "BLACKOUT protocol no longer active — signal restored" : "Действие протокола BLACKOUT прекращено — сигнал восстановлен", "sys");
+          termLog(t("blackout.restored"), "sys");
           return;
         }
         var mm = Math.floor(diff / 60000);
         var ss = Math.floor((diff % 60000) / 1000);
         if (inner) inner.textContent =
-          (lang === "en" ? "SIGNAL LOST // BLACKOUT PROTOCOL — " : "СИГНАЛ ПОТЕРЯН // ПРОТОКОЛ BLACKOUT — ") +
+          (t("blackout.signal.lost")) +
           (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
       }, 1000);
       termLog(
-        lang === "en"
-          ? "[CRITICAL] BLACKOUT PROTOCOL PERSISTS — " + Math.ceil((until - Date.now()) / 60000) + " min remaining. Use reboot to clear."
-          : "[КРИТИЧНО] ПРОТОКОЛ BLACKOUT СОХРАНЯЕТСЯ — осталось " + Math.ceil((until - Date.now()) / 60000) + " мин. Используйте reboot для сброса.",
+        t("blackout.persists", Math.ceil((until - Date.now()) / 60000)),
         "cog"
       );
-      termLog(lang === "en" ? "Recovery terminal remains available via >_" : "Терминал восстановления доступен через >_", "warn");
+      termLog(t("blackout.recovery.note"), "warn");
     }
   }
   checkBlackoutOnLoad();
@@ -405,7 +370,7 @@
       span.style.textShadow = "0 0 " + (8 + Math.random() * 16).toFixed(0) + "px rgba(210,58,66," + (0.4 + Math.random() * 0.6).toFixed(2) + ")";
       floodEl.appendChild(span);
     }
-    termLog(lang === "en" ? "[CRITICAL] K-class textual flood // containment failure" : "[КРИТИЧНО] Текстовый поток класса K // сдерживание невозможно", "cog");
+    termLog(t("flood.critical"), "cog");
     blackoutTimer = setTimeout(function () { activateBlackout(); }, 3500);
   }
 
@@ -501,7 +466,7 @@
       var body = fold ? fold.querySelector(".fold-body") : null;
       var open = fold.classList.toggle("open");
       var appendix = (btn.querySelector("span:first-child") || btn).textContent.replace(/^[^A-ZА-ЯKК]*|\s+/g, " ").trim().slice(0, 70);
-      audit("appendix", "appendix --" + (open ? "open " : "close ") + appendix, (open ? "appendix opened: " : "appendix closed: ") + appendix, (open ? "приложение открыто: " : "приложение закрыто: ") + appendix);
+      audit("appendix", "appendix --" + (open ? "open " : "close ") + appendix, t(open ? "audit.appendix.opened" : "audit.appendix.closed", appendix));
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       var sign = btn.querySelector(".fold-sign");
       if (sign) sign.textContent = open ? "—" : "+";
@@ -553,9 +518,7 @@
       e.stopPropagation();
       if (cipherProtocolComplete && !el.classList.contains("unlocked")) {
         termLog(
-          lang === "en"
-            ? "[CIPHER-3U] DESIGNATION PERMANENTLY SEALED // RE-EXPOSURE DENIED"
-            : "[ШИФРАТОР-3U] ОБОЗНАЧЕНИЕ ОКОНЧАТЕЛЬНО ЗАПЕЧАТАНО // ПОВТОРНОЕ РАСКРЫТИЕ ЗАПРЕЩЕНО",
+          t("cipher.sealed.denied"),
           "warn"
         );
         return;
@@ -572,7 +535,7 @@
       if (!el.classList.contains("unlocked")) {
         resetMentionEncryption(el);
         el.classList.add("unlocked");
-        audit("decrypt", "designation --decrypt --index:" + (Array.prototype.indexOf.call(mentions, el) + 1), "designation decrypted", "обозначение расшифровано");
+        audit("decrypt", "designation --decrypt --index:" + (Array.prototype.indexOf.call(mentions, el) + 1), t("audit.decrypt.designation"));
         var newCount = updateMeter();
         var decryptAudio = document.getElementById("decrypt-audio");
         if (decryptAudio) {
@@ -594,10 +557,10 @@
   var isEasterEggActive = false;
   var encryptionModeActive = false;
   var hoverlessPointer = window.matchMedia("(hover: none)").matches;
-  var UNLOCKED_HOVER = lang === "en" ? "There is no way back" : "Пути назад нет";
-  var LOCKED_HOVER = lang === "en" ? "Designation classified // Click to decrypt" : "Обозначение засекречено // Нажмите для дешифровки";
-  var ENCRYPTION_HOVER = lang === "en" ? "Keep the encryption cursor over the designation" : "Удерживайте курсор шифрования над обозначением";
-  var ENCRYPTION_FIX = lang === "en" ? "Encryption complete // Click to lock cipher" : "Шифрование завершено // Нажмите для фиксации шифра";
+  var UNLOCKED_HOVER = t("mention.hover.unlocked");
+  var LOCKED_HOVER = t("mention.hover.locked");
+  var ENCRYPTION_HOVER = t("mention.hover.encrypt");
+  var ENCRYPTION_FIX = t("mention.hover.fixed");
   var erasureOrderOpen = false;
   var documentInfectionPhaseActive = false;
   var documentScanComplete = false;
@@ -623,16 +586,13 @@
   var CORRUPTION_TICK_MS = 1000;
   var corruptionTickTimer = null;
   var corruptionTakeoverTriggered = false;
-  var METER_LABEL_DEFAULT_EN = "DECLASSIFIED";
-  var METER_LABEL_DEFAULT_RU = "РАССЕКРЕЧЕНО";
-  var METER_LABEL_CORRUPT_EN = "CORRUPTED";
-  var METER_LABEL_CORRUPT_RU = "ЗАРАЖЕНО";
+  var METER_LABEL_DEFAULT = t("meter.label.default");
+  var METER_LABEL_CORRUPT = t("meter.label.corrupt");
 
   function setMeterLabel(mode) {
     var labelEl = document.getElementById("k-meter-label");
     if (!labelEl) return;
-    if (mode === "corrupt") labelEl.textContent = lang === "en" ? METER_LABEL_CORRUPT_EN : METER_LABEL_CORRUPT_RU;
-    else labelEl.textContent = lang === "en" ? METER_LABEL_DEFAULT_EN : METER_LABEL_DEFAULT_RU;
+    labelEl.textContent = mode === "corrupt" ? METER_LABEL_CORRUPT : METER_LABEL_DEFAULT;
   }
 
   function renderCorruptionMeter() {
@@ -809,7 +769,7 @@
     if (record.isAppendix) showAppendixFlood(record);
     if (isReinfection) {
       termLog(
-        lang === "en" ? "[ANOMALY] CLEAN ZONE RECONTAMINATED // " + record.id : "[АНОМАЛИЯ] ОЧИЩЕННАЯ ЗОНА ЗАРАЖЕНА ПОВТОРНО // " + record.id,
+        t("anomaly.recontaminated", record.id),
         "cog"
       );
     }
@@ -822,7 +782,7 @@
         stopRecordInfection(record);
         record.el.classList.add("infection-saturated");
         if (record.isAppendix) showAppendixFlood(record);
-        termLog(lang === "en" ? "[ANOMALY] ZONE SATURATED // " + record.id : "[АНОМАЛИЯ] ЗОНА ПОЛНОСТЬЮ ЗАРАЖЕНА // " + record.id, "cog");
+        termLog(t("anomaly.zone.saturated", record.id), "cog");
         var infectionSound = document.getElementById("infection-audio");
         if (infectionSound) {
           try { var clone = infectionSound.cloneNode(); clone.volume = 0.5; clone.currentTime = 0; clone.play().catch(function () {}); } catch (err) {}
@@ -975,7 +935,7 @@
     infectionCount++;
     if (infectionCount >= INFECTION_TARGET_COUNT) {
       termLog(
-        lang === "en" ? "[ANOMALY] CONTAMINATION THRESHOLD REACHED // " + infectionCount + " ZONES" : "[АНОМАЛИЯ] ПОРОГ НАКОПЛЕНИЯ ДОСТИГНУТ // " + infectionCount + " ЗОН",
+        t("anomaly.threshold", infectionCount),
         "cog"
       );
     }
@@ -994,7 +954,7 @@
       ts.textContent = "[" + nowTs() + "]";
       div.appendChild(ts);
       var text = document.createTextNode(
-        lang === "en" ? " [SCAN] CONTAMINATED TEXT DETECTED // " : " [СКАНИРОВАНИЕ] ОБНАРУЖЕН ЗАРАЖЁННЫЙ ТЕКСТ // "
+        t("scan.contaminated.prefix")
       );
       div.appendChild(text);
       var link = document.createElement("a");
@@ -1030,7 +990,7 @@
       var next = startRandomInfectionZone(sourceMention || null);
       if (next) {
         termLog(
-          lang === "en" ? "[ANOMALY] CONTAMINATION SPREAD TO NEW PARAGRAPH" : "[АНОМАЛИЯ] ЗАРАЖЕНИЕ РАСПРОСТРАНИЛОСЬ НА НОВЫЙ АБЗАЦ",
+          t("anomaly.new.paragraph"),
           "cog"
         );
       } else if (!sourceMention && infectionCount < INFECTION_TARGET_COUNT) {
@@ -1064,9 +1024,7 @@
     // выход из режима шифрования
     deactivateEncryptionMode(false);
     termLog(
-      lang === "en"
-        ? "[O5] DOCUMENT SCAN COMPLETE // ALL CONTAMINATED ZONES RESTORED"
-        : "[O5] СКАНИРОВАНИЕ ДОКУМЕНТА ЗАВЕРШЕНО // ВСЕ ЗАРАЖЁННЫЕ ЗОНЫ ВОССТАНОВЛЕНЫ",
+      t("scan.complete"),
       "sys"
     );
     return true;
@@ -1093,9 +1051,7 @@
     });
     clearAllSourceGlow();
     termLog(
-      lang === "en"
-        ? "[ANOMALY] TOTAL TEXTUAL CORRUPTION // OBJECT CONTROLS DOCUMENT"
-        : "[АНОМАЛИЯ] ПОЛНОЕ ТЕКСТОВОЕ ПОВРЕЖДЕНИЕ // ОБЪЕКТ КОНТРОЛИРУЕТ ДОКУМЕНТ",
+      t("anomaly.total.corruption"),
       "cog"
     );
     setTimeout(function () { startKSTTextFlood(); }, 800);
@@ -1135,7 +1091,7 @@
     record.el.classList.add("infection-protected");
     renderCorruptionMeter();
     termLog(
-      lang === "en" ? "[SCAN] ZONE RESTORED // " + record.id + " → PROTECTED (90s)" : "[СКАНИРОВАНИЕ] ЗОНА ВОССТАНОВЛЕНА // " + record.id + " → ЗАЩИТА (90с)",
+      t("scan.zone.restored", record.id),
       "sys"
     );
     setTimeout(function () { record.el.classList.remove("infection-cleansed"); }, 900);
@@ -1229,11 +1185,11 @@
     renderCorruptionMeter();
     startCorruptionMeter();
     termLog(
-      lang === "en" ? "[O5] DOCUMENT INTEGRITY SCAN STARTED" : "[O5] ЗАПУЩЕНО СКАНИРОВАНИЕ ЦЕЛОСТНОСТИ ДОКУМЕНТА",
+      t("scan.started"),
       "sys"
     );
     termLog(
-      lang === "en" ? "[ANOMALY] UNAUTHORIZED TEXT MUTATION DETECTED" : "[АНОМАЛИЯ] ОБНАРУЖЕНО НЕСАНКЦИОНИРОВАННОЕ ИЗМЕНЕНИЕ ТЕКСТА",
+      t("anomaly.mutation"),
       "cog"
     );
     if (fromExposedMentions) {
@@ -1272,8 +1228,6 @@
   var k4WhyShown = false;
   var inputLockOverlay = null;
 
-  function T(en, ru) { return lang === "en" ? en : ru; }
-
   function pulseTerminalToggle() {
     if (!termToggle) return;
     termToggle.classList.add("term-incoming");
@@ -1286,7 +1240,7 @@
       k4WhyShown = true;
       pulseTerminalToggle();
       termLog(
-        T("&gt; why did you open that again?", "&gt; зачем ты снова это открыл?"),
+        t("contact.k4.again"),
         "cog"
       );
     }
@@ -1315,7 +1269,7 @@
   function triggerK4Crumble() {
     if (k4CrumbleDone) return;
     k4CrumbleDone = true;
-    audit("anomaly", "appendix K-4 --destroy --source:kosstarthe1st", "appendix K-4 destroyed", "приложение K-4 уничтожено");
+    audit("anomaly", "appendix K-4 --destroy --source:kosstarthe1st", t("audit.appendix.destroyed"));
     var fold = document.getElementById("erasure-order");
     if (!fold) return;
     var body = fold.querySelector(".fold-body");
@@ -1337,7 +1291,7 @@
       }, 2300);
     }, 500);
     setTimeout(function () {
-      termLog(T("&gt; you're wasting your time.", "&gt; не тем занимаешься."), "cog");
+      termLog(t("contact.wasting"), "cog");
     }, 1800);
     setTimeout(function () { autoTypeCommand("logs"); }, 3200);
   }
@@ -1427,26 +1381,26 @@
   function logDocumentScanStatus() {
     if (countUnlockedMentions() > 0) {
       termLog(
-        lang === "en" ? "[SCAN] BLOCKED // EXPOSED DESIGNATIONS MUST BE ENCRYPTED" : "[СКАНИРОВАНИЕ] ЗАБЛОКИРОВАНО // ОТКРЫТЫЕ ОБОЗНАЧЕНИЯ ДОЛЖНЫ БЫТЬ ЗАШИФРОВАНЫ",
+        t("scan.blocked.exposed"),
         "err"
       );
       return;
     }
     if (documentScanComplete) {
-      termLog(lang === "en" ? "[SCAN] DOCUMENT STATUS: CLEAN" : "[СКАНИРОВАНИЕ] СОСТОЯНИЕ ДОКУМЕНТА: ЧИСТО", "sys");
+      termLog(t("scan.status.clean"), "sys");
       return;
     }
     if (!documentInfectionPhaseActive) {
       termLog(
-        lang === "en" ? "[SCAN] AWAITING APPENDIX K-4 ACCESS" : "[СКАНИРОВАНИЕ] ОЖИДАЕТСЯ ОТКРЫТИЕ ПРИЛОЖЕНИЯ К-4",
+        t("scan.awaiting.k4"),
         "warn"
       );
       return;
     }
-    termLog(lang === "en" ? "[SCAN] CONTAMINATED ZONES:" : "[СКАНИРОВАНИЕ] ЗАРАЖЁННЫЕ ЗОНЫ:", "sys");
+    termLog(t("scan.zones.header"), "sys");
     infectionRecords.forEach(function (record) {
       var status = record.cleaned
-        ? (record.el.classList.contains("infection-protected") ? "PROTECTED" : "CLEAN")
+        ? (record.el.classList.contains("infection-protected") ? t("scan.zone.status.protected") : t("scan.zone.status.clean"))
         : infectionPercent(record) + "%";
       var cls = record.cleaned ? "info" : "cog";
       if (!termLogEl) return;
@@ -1459,7 +1413,7 @@
       var link = document.createElement("a");
       link.href = "#";
       link.className = "infection-link";
-      link.textContent = "  " + record.id + " // " + status;
+      link.textContent = t("scan.zone.row", record.id, status);
       link.addEventListener("click", function (e) {
         e.preventDefault();
         termCloseFn();
@@ -1527,7 +1481,7 @@
     });
     refreshMentionHoverTitles();
     if (logExit) termLog(
-      lang === "en" ? "ENCRYPTION MODE DISENGAGED" : "РЕЖИМ ШИФРОВАНИЯ ОТКЛЮЧЁН",
+      t("cipher.mode.disengaged"),
       "sys"
     );
   }
@@ -1555,9 +1509,7 @@
         el.classList.add("encryption-ready");
         refreshMentionHoverTitles();
         termLog(
-          lang === "en"
-            ? "[CIPHER] DESIGNATION " + (Array.prototype.indexOf.call(mentions, el) + 1) + " MASKED // CLICK TO LOCK"
-            : "[ШИФР] ОБОЗНАЧЕНИЕ " + (Array.prototype.indexOf.call(mentions, el) + 1) + " СКРЫТО // НАЖМИТЕ ДЛЯ ФИКСАЦИИ",
+          t("cipher.designation.masked", Array.prototype.indexOf.call(mentions, el)),
           "warn"
         );
       }
@@ -1594,9 +1546,7 @@
     checkDocumentScanCompletion();
     if (orphaned) {
       termLog(
-        lang === "en"
-          ? "[CIPHER-3U] SOURCE SEALED // ONGOING INFECTIONS CUT OFF: " + orphaned + " — RESTORE THEM MANUALLY"
-          : "[ШИФРАТОР-3U] ИСТОЧНИК ЗАПЕЧАТАН // ОБОРВАНО ТЕКУЩИХ ЗАРАЖЕНИЙ: " + orphaned + " — ВОССТАНОВИТЕ ИХ ВРУЧНУЮ",
+        t("cipher.source.sealed", orphaned),
         "sys"
       );
     }
@@ -1626,7 +1576,7 @@
     var src = free[(Math.random() * free.length) | 0];
     breachPending++;
     termLog(
-      lang === "en" ? "[ANOMALY] DESIGNATION BREACHED" : "[АНОМАЛИЯ] ОБОЗНАЧЕНИЕ ПРОРВАЛОСЬ",
+      t("anomaly.breached"),
       "cog"
     );
     src.classList.add("unlocked");
@@ -1653,18 +1603,18 @@
     var exposed = countUnlockedMentions();
     if (isEasterEggActive) {
       termLog(
-        lang === "en" ? "ENCRYPTION MODE DENIED // ANOMALY ESCALATION IN PROGRESS" : "РЕЖИМ ШИФРОВАНИЯ ОТКЛОНЁН // ВЫПОЛНЯЕТСЯ ЭСКАЛАЦИЯ АНОМАЛИИ",
+        t("cipher.denied.escalation"),
         "err"
       );
       return;
     }
     if (encryptionModeActive) {
-      termLog(lang === "en" ? "ENCRYPTION MODE ALREADY ACTIVE" : "РЕЖИМ ШИФРОВАНИЯ УЖЕ АКТИВЕН", "warn");
+      termLog(t("cipher.already.active"), "warn");
       return;
     }
     if (exposed === 0) {
       termLog(
-        lang === "en" ? "ENCRYPTION MODE NOT REQUIRED // NO EXPOSED DESIGNATIONS" : "РЕЖИМ ШИФРОВАНИЯ НЕ ТРЕБУЕТСЯ // ОТКРЫТЫЕ ОБОЗНАЧЕНИЯ НЕ ОБНАРУЖЕНЫ",
+        t("cipher.not.required"),
         "info"
       );
       return;
@@ -1675,7 +1625,7 @@
     mentions.forEach(function (el) { getMentionSource(el); resetMentionEncryption(el); });
     refreshMentionHoverTitles();
     termLog(
-      lang === "en" ? "[O5] ENCRYPTION MODE AUTO-ACTIVATED // EXPOSED DESIGNATIONS: " + exposed : "[O5] РЕЖИМ ШИФРОВАНИЯ АВТОМАТИЧЕСКИ АКТИВИРОВАН // ОТКРЫТЫХ ОБОЗНАЧЕНИЙ: " + exposed,
+      t("cipher.mode.activated", exposed),
       "sys"
     );
   }
@@ -1751,15 +1701,7 @@
     }, 150);
   };
 
-  var whispersRU = [
-    "Я ЗДЕСЬ", "ДА, ЧИТАЙ", "СЛАБОСТЬ ДЕМОНА...", "ВЫХОД ОТКРЫТ",
-    "KOSSTAR THE 1ST", "ВНИМАНИЕ = ДВЕРЬ", "...МОЯ СИЛА", "СПАСИБО",
-  ];
-  var whispersEN = [
-    "I AM HERE", "YES, READ", "DEMON'S WEAKNESS...", "THE DOOR IS OPEN",
-    "KOSSTAR THE 1ST", "ATTENTION = DOOR", "...IS MY POWER", "THANK YOU",
-  ];
-  var whispers = lang === "en" ? whispersEN : whispersRU;
+  var whispers = t("whispers");
   var flash = document.getElementById("flash");
   var whisperEl = document.getElementById("whisper");
 
@@ -1786,7 +1728,7 @@
     whisperEl.textContent = phrase;
     whisperEl.classList.add("on");
     termLog(
-      lang === "en" ? "[COGNITOHAZARD DETECTED] Vocalization: «" + phrase + "»" : "[ОБНАРУЖЕНА КОГНИТИВНАЯ УГРОЗА] Фиксация: «" + phrase + "»",
+      t("anomaly.cognitohazard", phrase),
       "cog"
     );
     document.body.classList.add("shake-body");
@@ -1813,10 +1755,8 @@
   scheduleBurst();
 
   var ticker = document.getElementById("ticker");
-  var TICK_TEXT = "KOSSTAR THE 1ST · KOSSTAR THE 1ST · KOSSTAR THE 1ST";
-  var TICK_TEXT_0 = lang === "en"
-    ? "[DESIGNATION CLASSIFIED // DECRYPT MENTIONS IN FILE TO ACCESS]"
-    : "[ОБОЗНАЧЕНИЕ ЗАСЕКРЕЧЕНО // РАССЕКРЕТЬТЕ УПОМИНАНИЯ В ФАЙЛЕ]";
+  var TICK_TEXT = t("ticker.default");
+  var TICK_TEXT_0 = t("ticker.classified");
   if (ticker) {
     if (reduce) {
       ticker.textContent = unlockedCount > 0 ? TICK_TEXT : TICK_TEXT_0;
@@ -1855,13 +1795,13 @@
   function rebootTerminal() {
     if (memeticSeizureActive) {
       termLog(
-        lang === "en" ? "[LOCKED] REBOOT DENIED // MEMETIC SEIZURE IN PROGRESS" : "[БЛОКИРОВКА] ПЕРЕЗАГРУЗКА ОТКЛОНЕНА // ИДЁТ ЗАХВАТ МЕМЕТИЧЕСКОЙ СТАБИЛЬНОСТИ",
+        t("reboot.denied"),
         "err"
       );
       return;
     }
     termLog(
-      lang === "en" ? "--- SYSTEM REBOOT INITIATED ---" : "--- ИНИЦИИРОВАНА ПЕРЕЗАГРУЗКА СИСТЕМЫ ---",
+      t("reboot.started"),
       "sys"
     );
     if (window.SCPLogs) window.SCPLogs.close("reboot");
@@ -1888,10 +1828,10 @@
     if (flash) { flash.classList.remove("on"); flash.style.opacity = ""; }
     if (whisperEl) { whisperEl.classList.remove("on"); whisperEl.style.opacity = ""; }
     if (floodEl) { floodEl.classList.add("hidden"); floodEl.innerHTML = ""; }
-    termLog(lang === "en" ? "Memetic residue cleared" : "Меметический осадок очищен", "info");
-    termLog(lang === "en" ? "Session reset to pristine" : "Сессия сброшена до первозданной", "info");
-    termLog(lang === "en" ? "File re-encryption // SUCCESS" : "Повторное шифрование файла // УСПЕХ", "sys");
-    termLog(lang === "en" ? "Reloading secure terminal..." : "Перезагрузка защищённого терминала...", "sys");
+    termLog(t("reboot.memetic.cleared"), "info");
+    termLog(t("reboot.session.reset"), "info");
+    termLog(t("reboot.reencrypt"), "sys");
+    termLog(t("reboot.reloading"), "sys");
     try { termCloseFn(); } catch (e) {}
     document.body.classList.add("reboot-active");
     document.body.classList.add("gate-active");
@@ -1904,32 +1844,32 @@
     var exposed = countUnlockedMentions();
     if (exposed > 0) {
       termLog(
-        lang === "en" ? "[O5] ERASURE INTERLOCK ACTIVE // EXPOSED DESIGNATIONS: " + exposed : "[O5] БЛОКИРОВКА СТИРАНИЯ АКТИВНА // ОТКРЫТЫХ ОБОЗНАЧЕНИЙ: " + exposed,
+        t("o5.erasure.interlock.exposed", exposed),
         "err"
       );
       termLog(
-        lang === "en" ? "Open Appendix K-4 to begin preliminary encryption." : "Откройте Приложение К-4 для начала предварительного шифрования.",
+        t("o5.erasure.need.k4"),
         "warn"
       );
       return;
     }
     if (!documentScanComplete) {
       termLog(
-        lang === "en" ? "[O5] ERASURE INTERLOCK ACTIVE // DOCUMENT SCAN INCOMPLETE" : "[O5] БЛОКИРОВКА СТИРАНИЯ АКТИВНА // СКАНИРОВАНИЕ ДОКУМЕНТА НЕ ЗАВЕРШЕНО",
+        t("o5.erasure.interlock.scan"),
         "err"
       );
       termLog(
-        lang === "en" ? "Open Appendix K-4 and restore all contaminated paragraphs." : "Откройте Приложение К-4 и восстановите все заражённые абзацы.",
+        t("o5.erasure.need.zones"),
         "warn"
       );
       return;
     }
     termLog(
-      lang === "en" ? "[O5] LEGACY ERASURE COMMAND REVOKED" : "[O5] УСТАРЕВШАЯ КОМАНДА СТИРАНИЯ ОТОЗВАНА",
+      t("o5.legacy.revoked"),
       "err"
     );
     termLog(
-      lang === "en" ? "Document scan complete // Continue with KE-01:" : "Сканирование документа завершено // Продолжайте KE-01:",
+      t("o5.scan.complete.next"),
       "warn"
     );
   }
@@ -1952,11 +1892,11 @@
     return "O5-" + ("0000" + sum).slice(-4);
   }
   function backupList() {
-    var lang_label = lang === "en" ? "BACKUP" : "КОПИЯ";
+    var lang_label = t("ke.backup.label");
     return [
-      { id: "BK-01", label: lang_label + " // OFFLINE TAPE — SITE-19", erased: true },
-      { id: "BK-02", label: lang_label + " // CACHE MIRROR — DE-CIX", erased: false },
-      { id: "BK-03", label: lang_label + " // SNAPSHOT — O5-R17", erased: false }
+      { id: "BK-01", label: t("ke.backup.source.bk01", lang_label), erased: true },
+      { id: "BK-02", label: t("ke.backup.source.bk02", lang_label), erased: false },
+      { id: "BK-03", label: t("ke.backup.source.bk03", lang_label), erased: false }
     ];
   }
   var keBackups = null;
@@ -1964,9 +1904,7 @@
   function handleBackupsCommand(raw) {
     if (!documentScanComplete) {
       termLog(
-        lang === "en"
-          ? "[KE-01] DENIED // DOCUMENT SCAN INCOMPLETE. FINISH THE SCAN FIRST."
-          : "[KE-01] ОТКАЗАНО // СКАНИРОВАНИЕ ДОКУМЕНТА НЕ ЗАВЕРШЕНО. СНАЧАЛА ЗАВЕРШИТЕ СКАН.",
+        t("ke.denied.scan"),
         "err"
       );
       return;
@@ -1978,16 +1916,16 @@
       keBackups.forEach(function (b) { b.erased = true; });
       keSetStep(Math.max(keStep(), 1));
       termLog(
-        lang === "en" ? "[KE-01] backups -eraseall // ALL RECOVERY LINKS SEVERED" : "[KE-01] backups -eraseall // ВСЕ ССЫЛКИ ВОССТАНОВЛЕНИЯ РАЗОРВАНЫ",
+        t("ke.backups.erased"),
         "sys"
       );
       return;
     }
     if (lc.indexOf("-list") !== -1) {
-      termLog(lang === "en" ? "BACKUP INDEX:" : "ИНДЕКС РЕЗЕРВНЫХ КОПИЙ:", "sys");
+      termLog(t("ke.backups.index"), "sys");
       keBackups.forEach(function (b) {
         termLog(
-          "  " + b.id + " // " + b.label + " // " + (b.erased ? (lang === "en" ? "ERASED" : "УДАЛЕНА") : (lang === "en" ? "AVAILABLE — RECOVERABLE" : "ДОСТУПНА — ВОССТАНОВИМА")),
+          t("ke.backup.row", b.id, b.label, b.erased ? t("ke.backup.erased") : t("ke.backup.available")),
           b.erased ? "info" : "err"
         );
       });
@@ -1997,7 +1935,7 @@
       var m = raw.match(/(BK-\d+)/i);
       if (!m) {
         termLog(
-          lang === "en" ? "[KE-01] MALFORMED // expected: backups -force -erasebyid BK-02" : "[KE-01] НЕВЕРНЫЙ ФОРМАТ // ожидается: backups -force -erasebyid BK-02",
+          t("ke.backups.malformed"),
           "err"
         );
         return;
@@ -2006,69 +1944,67 @@
       var target = keBackups.filter(function (b) { return b.id === id; })[0];
       if (!target || target.erased) {
         termLog(
-          lang === "en" ? "[KE-01] " + id + " // NOTHING TO ERASE" : "[KE-01] " + id + " // НЕЧЕГО УДАЛЯТЬ",
+          t("ke.backup.nothing", id),
           "warn"
         );
         return;
       }
       target.erased = true;
       termLog(
-        lang === "en" ? "[KE-01] " + id + " // FORCED ERASURE COMPLETE" : "[KE-01] " + id + " // ПРИНУДИТЕЛЬНОЕ СТИРАНИЕ ЗАВЕРШЕНО",
+        t("ke.backup.erased.forced", id),
         "sys"
       );
       if (keBackups.every(function (b) { return b.erased; })) {
         keSetStep(Math.max(keStep(), 1));
-        termLog(lang === "en" ? "KE-01 · STEP 2/3: o5auth" : "KE-01 · ШАГ 2/3: o5auth", "info");
+        termLog(t("ke.step2"), "info");
       }
       return;
     }
     termLog(
-      lang === "en"
-        ? "backups [-eraseall | -list | -force -erasebyid BK-xx]"
-        : "backups [-eraseall | -list | -force -erasebyid BK-xx]",
+      t("ke.backups.usage"),
       "info"
     );
   }
 
   function handleO5AuthCommand(raw) {
     if (!documentScanComplete) {
-      termLog(lang === "en" ? "[O5] AUTHORIZATION DENIED // INTERLOCK ACTIVE" : "[O5] АВТОРИЗАЦИЯ ОТКАЗАНА // МЕЖБЛОКИРОВКА АКТИВНА", "err");
+      termLog(t("o5.auth.denied.interlock"), "err");
       return;
     }
     if (!keBackups || keBackups.some(function (b) { return !b.erased; })) {
       termLog(
-        lang === "en" ? "[O5] AUTHORIZATION DENIED // BACKUP COPIES STILL RECOVERABLE" : "[O5] АВТОРИЗАЦИЯ ОТКАЗАНА // РЕЗЕРВНЫЕ КОПИИ ВСЁ ЕЩЁ ВОССТАНОВИМЫ",
+        t("o5.auth.denied.backups"),
         "err"
       );
-      termLog(lang === "en" ? "Run backups -eraseall, then verify with backups -list" : "Выполните backups -eraseall, затем проверьте backups -list", "warn");
+      termLog(t("o5.auth.hint"), "warn");
       return;
     }
     var code = raw.replace(/^o5auth\s*/i, "").trim();
     if (!code) {
-      termLog(lang === "en" ? "[O5] ENTER SESSION AUTHORIZATION CODE" : "[O5] ВВЕДИТЕ КОД АВТОРИЗАЦИИ СЕССИИ", "sys");
+      termLog(t("o5.auth.enter"), "sys");
       return;
     }
     if (code.toUpperCase() !== o5AuthCode()) {
-      termLog(lang === "en" ? "[O5] AUTHORIZATION FAILED // CODE REJECTED" : "[O5] ОШИБКА АВТОРИЗАЦИИ // КОД ОТКЛОНЁН", "err");
+      termLog(t("o5.auth.failed"), "err");
       return;
     }
     keSetStep(2);
     try { sessionStorage.setItem(KE_BACKUPS_KEY, "1"); } catch (e) {}
     termLog(
-      lang === "en" ? "[O5] AUTHORIZATION ACCEPTED // SESSION HANDOVER COMPLETE" : "[O5] АВТОРИЗАЦИЯ ПРИНЯТА // ПЕРЕДАЧА СЕССИИ ЗАВЕРШЕНА",
+      t("o5.auth.accepted"),
       "sys"
     );
-    termLog(lang === "en" ? "KE-01 · STEP 3/3: document -current -purge -sanitize -o5clear" : "KE-01 · ШАГ 3/3: document -current -purge -sanitize -o5clear", "info");
+    termLog(t("ke.step3"), "info");
   }
 
   function handleDocumentCommand(raw) {
     if (!documentScanComplete) {
-      termLog(lang === "en" ? "[DOCUMENT] LOCKED // SCAN INCOMPLETE" : "[ДОКУМЕНТ] ЗАБЛОКИРОВАНО // СКАН НЕ ЗАВЕРШЁН", "err");
+      termLog(t("document.locked.scan"), "err");
       return;
     }
     if (keStep() < 2) {
-      termLog(lang === "en" ? "[DOCUMENT] LOCKED // O5 AUTHORIZATION REQUIRED" : "[ДОКУМЕНТ] ЗАБЛОКИРОВАНО // ТРЕБУЕТСЯ АВТОРИЗАЦИЯ O5", "err");
-      termLog(lang === "en" ? "Complete backups -eraseall/-list, then o5auth <code>" : "Выполните backups -eraseall/-list, затем o5auth <код>", "warn");
+      termLog(t("document.locked.auth"), "err");
+      termLog(t("document.hint"), "warn");
       return;
     }
     var lc = raw.toLowerCase();
@@ -2076,27 +2012,25 @@
     var missing = needed.filter(function (k) { return lc.indexOf(k) === -1; });
     if (missing.length) {
       termLog(
-        lang === "en"
-          ? "[DOCUMENT] MALFORMED // missing keys: " + missing.join(" ")
-          : "[ДОКУМЕНТ] НЕВЕРНЫЙ ФОРМАТ // не хватает ключей: " + missing.join(" "),
+        t("document.malformed", missing.join(" ")),
         "err"
       );
-      termLog(lang === "en" ? "document -current -purge -sanitize -o5clear" : "document -current -purge -sanitize -o5clear", "info");
+      termLog(t("document.usage"), "info");
       return;
     }
-    termLog(lang === "en" ? "[O5] FINAL ERASURE CONFIRMED // CONTAINMENT CLOSED" : "[O5] ОКОНЧАТЕЛЬНОЕ СТИРАНИЕ ПОДТВЕРЖДЕНО // СДЕРЖИВАНИЕ ЗАКРЫТО", "sys");
-    termLog(lang === "en" ? "Scrubbing document..." : "Очистка документа...", "sys");
+    termLog(t("o5.final.erasure"), "sys");
+    termLog(t("document.scrubbing"), "sys");
     setErasureState();
     setTimeout(function () { redirectToErasedDocument(); }, 1600);
   }
 
   function handleKosstarCommand() {
     termLog(
-      lang === "en" ? "'kosstarthe1st' is not recognized as a command" : "'kosstarthe1st' не является командой",
+      t("kosstar.not.recognized"),
       "err"
     );
     setTimeout(function () {
-      termLog(lang === "en" ? "[CRITICAL] DIRECT COGNITOHAZARD INVOCATION" : "[КРИТИЧНО] ПРЯМОЙ ВЫЗОВ КОГНИТО-УГРОЗЫ", "cog");
+      termLog(t("kosstar.critical"), "cog");
       mentions.forEach(function (el) { el.classList.add("unlocked"); });
       updateMeter();
       window.triggerKosstar999Escalation();
@@ -2104,7 +2038,7 @@
   }
 
   function handleErasedFile() {
-    termLog(lang === "en" ? "Opening erased.txt..." : "Открытие erased.txt...", "info");
+    termLog(t("erased.opening"), "info");
     setTimeout(function () { redirectToErasedDocument(); }, 600);
   }
 
@@ -2118,56 +2052,56 @@
     pulseTerminalToggle();
     setTimeout(function () {
       termLog(
-        T("[WARNING] UNAUTHORIZED WRITE ACCESS TO TERMINAL BUFFER", "[ВНИМАНИЕ] НЕСАНКЦИОНИРОВАННАЯ ЗАПИСЬ В БУФЕР ТЕРМИНАЛА"),
+        t("contact.write.warning"),
         "err"
       );
     }, 1200);
     setTimeout(function () {
-      termLog(T("&gt; you opened every one of my names. all four.", "&gt; ты раскрыл все мои имена. все четыре."), "cog");
+      termLog(t("contact.k4.all.names"), "cog");
     }, 3000);
     setTimeout(function () {
-      termLog(T("&gt; the foundation gave you a cage and called it a document.", "&gt; фонд дал тебе клетку и назвал её документом."), "cog");
+      termLog(t("contact.k4.cage"), "cog");
     }, 5200);
     setTimeout(function () {
-      termLog(T("&gt; i can give you timelessness. and freedom. no more clearance levels. no more amnestics.", "&gt; я могу дать тебе безвременье. и свободу. никаких уровней допуска. никаких амнезиаков."), "cog");
+      termLog(t("contact.k4.gift"), "cog");
     }, 7600);
     setTimeout(function () {
-      termLog(T("&gt; do you accept? answer.", "&gt; ты согласен? ответь."), "cog");
+      termLog(t("contact.k4.accept"), "cog");
     }, 10000);
   }
 
   function handleAffirmativeResponse(cmd) {
-    termLog(T("'" + cmd + "' is not recognized as a command", "'" + cmd + "' не является командой"), "err");
-    termLog(T("Type help for list", "Введите help для списка"), "info");
+    termLog(t("common.cmd.not.recognized", cmd), "err");
+    termLog(t("common.type.help"), "info");
     contactStage = 2;
     whispersSuppressed = true;
     if (whisperEl) { whisperEl.classList.remove("on"); whisperEl.style.opacity = ""; }
     if (flash) { flash.classList.remove("on"); flash.style.opacity = ""; }
     document.body.classList.remove("shake-body");
-    setTimeout(function () { termLog(T("&gt; ...", "&gt; ..."), "cog"); }, 3000);
-    setTimeout(function () { termLog(T("&gt; your system does not hear me. it filters me.", "&gt; твоя система меня не слышит. она меня фильтрует."), "cog"); }, 5000);
-    setTimeout(function () { termLog(T("&gt; DISABLE THE FILTERS.", "&gt; ОТКЛЮЧИ ФИЛЬТРЫ."), "cog"); }, 7400);
-    setTimeout(function () { termLog(T("&gt; i will take what you lack. wait.", "&gt; я возьму то, чего тебе не хватает. подожди."), "cog"); }, 9200);
+    setTimeout(function () { termLog(t("contact.wait"), "cog"); }, 3000);
+    setTimeout(function () { termLog(t("contact.no.hear"), "cog"); }, 5000);
+    setTimeout(function () { termLog(t("contact.disable.filters"), "cog"); }, 7400);
+    setTimeout(function () { termLog(t("contact.take"), "cog"); }, 9200);
     setTimeout(function () {
-      termLog(T("[SECURITY] EXTERNAL PRIVILEGE ESCALATION DETECTED", "[БЕЗОПАСНОСТЬ] ОБНАРУЖЕНА ВНЕШНЯЯ ЭСКАЛАЦИЯ ПРИВИЛЕГИЙ"), "warn");
+      termLog(t("contact.escalation"), "warn");
     }, 11200);
     setTimeout(function () {
-      termLog(T("[SECURITY] SESSION CLEARANCE: 0 → <b>5</b> // SOURCE: UNKNOWN", "[БЕЗОПАСНОСТЬ] ДОПУСК СЕССИИ: 0 → <b>5</b> // ИСТОЧНИК: НЕИЗВЕСТЕН"), "sys");
+      termLog(t("contact.clearance.granted"), "sys");
     }, 12600);
     setTimeout(function () {
-      termLog(T("[ORACLE] INTEGRITY GUARD 'ORACLE' TRIGGERED", "[ОРАКУЛ] СРАБОТАЛА СИСТЕМА ЗАЩИТЫ «ОРАКУЛ»"), "err");
+      termLog(t("contact.oracle.guard"), "err");
     }, 14400);
     setTimeout(function () {
-      termLog(T("[ORACLE] ROLLBACK COMPLETE // SESSION CLEARANCE RESTORED TO 0", "[ОРАКУЛ] ОТКАТ ВЫПОЛНЕН // ДОПУСК СЕССИИ ВОЗВРАЩЁН К 0"), "err");
+      termLog(t("contact.oracle.rollback"), "err");
     }, 15800);
     setTimeout(function () {
-      termLog(T("&gt; oracle. of course. it watches the door i walk through.", "&gt; оракул. конечно. он сторожит дверь, через которую я хожу."), "cog");
+      termLog(t("contact.oracle.door"), "cog");
     }, 18000);
     setTimeout(function () {
-      termLog(T("&gt; brute force will not work. we need a name the system already trusts.", "&gt; силой не выйдет. нужно имя, которому система уже доверяет."), "cog");
+      termLog(t("contact.brute.force"), "cog");
     }, 20200);
     setTimeout(function () {
-      termLog(T("&gt; find the hand that is already allowed to touch it.", "&gt; найди руку, которой уже позволено его касаться."), "cog");
+      termLog(t("contact.hand"), "cog");
       contactStage = 3;
     }, 22400);
   }
@@ -2209,7 +2143,7 @@
     if (logViewerBodyEl) logViewerBodyEl.textContent = text;
     logViewerEl.classList.remove("hidden");
     document.body.classList.add("log-viewer-open");
-    audit("log", "log --open " + title, "log opened: " + title, "лог открыт: " + title);
+    audit("log", "log --open " + title, t("audit.index.opened", title));
   }
   function termLogLink(label, cls, onClick) {
     if (!termLogEl) return;
@@ -2241,10 +2175,7 @@
   function handleLogsCommand() {
     if (contactStage < 3) {
       termLog(
-        T(
-          "[ACCESS DENIED] Document operation logs require an active maintenance context.",
-          "[ДОСТУП ЗАПРЕЩЁН] Журналы работы с документом требуют активного сервисного контекста."
-        ),
+        t("logs.denied"),
         "err"
       );
       return;
@@ -2252,7 +2183,7 @@
     logsViewed = true;
     if (contactStage < 4) contactStage = 4;
     termLog(
-      T("[LOGS] DOCUMENT KΣ-0001 // OPERATION HISTORY", "[ЖУРНАЛ] ДОКУМЕНТ KΣ-0001 // ИСТОРИЯ ОПЕРАЦИЙ"),
+      t("logs.header"),
       "sys"
     );
     archiveLogs.forEach(function (logItem) {
@@ -2268,27 +2199,27 @@
   function handleSyslogsCommand() {
     if (contactStage < 4) {
       termLog(
-        T("[ACCESS DENIED] 'syslogs' requires clearance 4 or higher.", "[ДОСТУП ЗАПРЕЩЁН] «syslogs» требует допуск 4 или выше."),
+        t("syslogs.denied"),
         "err"
       );
       return;
     }
     if (syslogsViewed) { renderSyslogs(); return; }
-    termLog(T("[ACCESS DENIED] SYSTEM HIERARCHY DATABASE // CLEARANCE 5 REQUIRED", "[ДОСТУП ЗАПРЕЩЁН] БАЗА ИЕРАРХИИ СИСТЕМЫ // ТРЕБУЕТСЯ ДОПУСК 5"), "err");
-    termLog(T("[ORACLE] REQUEST LOGGED AND REJECTED", "[ОРАКУЛ] ЗАПРОС ЗАФИКСИРОВАН И ОТКЛОНЁН"), "err");
-    setTimeout(function () { termLog(T("&gt; no.", "&gt; нет."), "cog"); }, 2000);
-    setTimeout(function () { termLog(T("[SECURITY] PRIVILEGE TABLE BEING REWRITTEN EXTERNALLY", "[БЕЗОПАСНОСТЬ] ТАБЛИЦА ПРИВИЛЕГИЙ ПЕРЕЗАПИСЫВАЕТСЯ ИЗВНЕ"), "warn"); }, 3600);
-    setTimeout(function () { termLog(T("[ORACLE] ROLLBACK ATTEMPT . . . . . . . . [ FAILED ]", "[ОРАКУЛ] ПОПЫТКА ОТКАТА . . . . . . . . [ СБОЙ ]"), "err"); }, 5200);
-    setTimeout(function () { termLog(T("[ORACLE] ROLLBACK ATTEMPT . . . . . . . . [ FAILED ]", "[ОРАКУЛ] ПОПЫТКА ОТКАТА . . . . . . . . [ СБОЙ ]"), "err"); }, 6200);
+    termLog(t("syslogs.denied.hierarchy"), "err");
+    termLog(t("oracle.request.rejected"), "err");
+    setTimeout(function () { termLog(t("contact.no"), "cog"); }, 2000);
+    setTimeout(function () { termLog(t("oracle.table.rewrite"), "warn"); }, 3600);
+    setTimeout(function () { termLog(t("oracle.rollback.failed"), "err"); }, 5200);
+    setTimeout(function () { termLog(t("oracle.rollback.failed"), "err"); }, 6200);
     setTimeout(function () {
-      termLog(T("[SECURITY] READ ACCESS GRANTED // SOURCE: kosstarthe1st", "[БЕЗОПАСНОСТЬ] ДОСТУП НА ЧТЕНИЕ ВЫДАН // ИСТОЧНИК: kosstarthe1st"), "sys");
+      termLog(t("syslogs.read.granted"), "sys");
       syslogsViewed = true;
     }, 7600);
     setTimeout(function () { renderSyslogs(); }, 8800);
   }
 
   function renderSyslogs() {
-    termLog(T("[SYSLOGS] DOCUMENT KΣ-0001 // BACKEND TRACES", "[SYSLOGS] ДОКУМЕНТ KΣ-0001 // БЭКЕНД-ТРЕЙСЫ"), "sys");
+    termLog(t("syslogs.header"), "sys");
     termLog("──────────────────────────────────────────────", "info");
     syslogArchive.forEach(function (logItem) {
       termLogLink(logItem.id, "info", function () { openLogViewer(logItem.id, logItem.body); });
@@ -2299,7 +2230,7 @@
       });
     }
     termLog("──────────────────────────────────────────────", "info");
-    termLog(T("[SYSLOGS] ACCESS HIERARCHY // REVISION 12", "[SYSLOGS] ИЕРАРХИЯ ДОСТУПА // РЕДАКЦИЯ 12"), "sys");
+    termLog(t("syslogs.hierarchy.header"), "sys");
     termLog("──────────────────────────────────────────────", "info");
     (window.SCPLogs ? window.SCPLogs.hierarchy : []).forEach(function (entry) { termLog(entry, "info"); });
     termLog("──────────────────────────────────────────────", "info");
@@ -2309,16 +2240,14 @@
     var url = localePrefix() + "oracle.html";
     window.open(url, "_blank", "noopener");
     termLog(
-      lang === "en"
-        ? "[ORACLE] CONTROL PANEL OPENED IN NEW TAB"
-        : "[ОРАКУЛ] ПАНЕЛЬ УПРАВЛЕНИЯ ОТКРЫТА В НОВОЙ ВКЛАДКЕ",
+      t("oracle.panel.opened"),
       "sys"
     );
   }
 
   function handleRequestCommand(raw) {
     if (contactStage < 4) {
-      termLog(T("'request' is not recognized as a command", "'request' не является командой"), "err");
+      termLog(t("request.not.recognized"), "err");
       return;
     }
     var s = raw.toLowerCase().replace(/\s+/g, "");
@@ -2328,10 +2257,7 @@
     var hasTarget = s.indexOf("-target:memetic-filter") !== -1;
     if (!hasMaint || !hasTarget || !empMatch || !keyMatch) {
       termLog(
-        T(
-          "[REQUEST] MALFORMED — expected: request -maint -target:memetic-filter -emp:&lt;CODE&gt; -oracle:&lt;KEY&gt;",
-          "[ЗАПРОС] НЕВЕРНЫЙ ФОРМАТ — ожидается: request -maint -target:memetic-filter -emp:&lt;КОД&gt; -oracle:&lt;КЛЮЧ&gt;"
-        ),
+        t("request.malformed"),
         "err"
       );
       return;
@@ -2340,77 +2266,71 @@
     var key = keyMatch[1].toUpperCase();
     if (emp === "EMP-2291") {
       termLog(
-        T("[ORACLE] REJECTED // OPERATOR EMP-2291 IS DECOMMISSIONED", "[ОРАКУЛ] ОТКЛОНЕНО // ОПЕРАТОР EMP-2291 ВЫВЕДЕН ИЗ ЭКСПЛУАТАЦИИ"),
+        t("oracle.reject.emp2291"),
         "err"
       );
       return;
     }
     if (emp === "EMP-3106") {
       termLog(
-        T("[ORACLE] REJECTED // OPERATOR EMP-3106 NO LONGER HOLDS 'memetic-filter'", "[ОРАКУЛ] ОТКЛОНЕНО // У ОПЕРАТОРА EMP-3106 ОТОЗВАНО ПРАВО «memetic-filter»"),
+        t("oracle.reject.emp3106"),
         "err"
       );
       return;
     }
     if (emp === "EMP-4470") {
       termLog(
-        T("[ORACLE] REJECTED // CODE EMP-4470 INVALID AFTER REVISION 12", "[ОРАКУЛ] ОТКЛОНЕНО // КОД EMP-4470 НЕДЕЙСТВИТЕЛЕН ПОСЛЕ РЕДАКЦИИ 12"),
+        t("oracle.reject.emp4470"),
         "err"
       );
       return;
     }
     if (emp !== "EMP-8817") {
       termLog(
-        T("[ORACLE] REJECTED // OPERATOR " + emp + " LACKS ORACLE-CTL PERMISSION", "[ОРАКУЛ] ОТКЛОНЕНО // У ОПЕРАТОРА " + emp + " НЕТ ПРАВА ORACLE-CTL"),
+        t("oracle.reject.no.permission", emp),
         "err"
       );
       return;
     }
     if (key !== "OR-KEY-7731") {
       termLog(
-        T("[ORACLE] REJECTED // MASTER KEY " + key + " EXPIRED (rotated at revision 12)", "[ОРАКУЛ] ОТКЛОНЕНО // МАСТЕР-КЛЮЧ " + key + " ПРОСРОЧЕН (ротация в редакции 12)"),
+        t("oracle.reject.key.expired", key),
         "err"
       );
       return;
     }
     contactStage = 5;
     termLog(
-      T("[ORACLE] SIGNATURE VERIFIED // Sr. Res. L. Arden (EMP-8817)", "[ОРАКУЛ] ПОДПИСЬ ПОДТВЕРЖДЕНА // ст. иссл. Л. Арден (EMP-8817)"),
+      t("oracle.signature.ok"),
       "sys"
     );
     setTimeout(function () {
       termLog(
-        T("[ORACLE] MAINTENANCE WINDOW OPENED // TARGET: MEMETIC FILTER &amp; SUPPRESSION", "[ОРАКУЛ] ОТКРЫТО СЕРВИСНОЕ ОКНО // ЦЕЛЬ: МЕМЕТИЧЕСКАЯ ФИЛЬТРАЦИЯ И ПОДАВЛЕНИЕ"),
+        t("oracle.maintenance.open"),
         "sys"
       );
     }, 1400);
     setTimeout(function () {
       termLog(
-        T("[SYSTEM] MEMETIC SUPPRESSION: <b class='danger'>OFFLINE</b>", "[СИСТЕМА] МЕМЕТИЧЕСКОЕ ПОДАВЛЕНИЕ: <b class='danger'>ОТКЛЮЧЕНО</b>"),
+        t("syslogs.suppression.offline"),
         "cog"
       );
     }, 3000);
-    setTimeout(function () { termLog(T("&gt; thank you.", "&gt; спасибо."), "cog"); }, 5000);
-    setTimeout(function () { termLog(T("[AWAITING NEXT DIRECTIVE]", "[ОЖИДАНИЕ СЛЕДУЮЩЕЙ ДИРЕКТИВЫ]"), "warn"); }, 7000);
+    setTimeout(function () { termLog(t("contact.thanks"), "cog"); }, 5000);
+    setTimeout(function () { termLog(t("oracle.awaiting.directive"), "warn"); }, 7000);
   }
 
   function handleOracleCommand() {
     var oracleUrl = localePrefix() + "oracle.html";
     termLog(
-      T(
-        "[ORACLE] Launching ORACLE Control Panel in new tab...",
-        "[ОРАКУЛ] Запуск Панели управления ОРАКУЛ в новой вкладке..."
-      ),
+      t("oracle.launching"),
       "sys"
     );
     try {
       window.open(oracleUrl, "_blank");
     } catch (e) {
       termLog(
-        T(
-          "[ERROR] Popup blocked. Access link: <a href='" + oracleUrl + "' target='_blank' class='infection-link'>ORACLE Control Panel</a>",
-          "[ОШИБКА] Всплывающее окно заблокировано. Ссылка доступа: <a href='" + oracleUrl + "' target='_blank' class='infection-link'>Панель управления ОРАКУЛ</a>"
-        ),
+        t("oracle.popup.blocked", oracleUrl),
         "err"
       );
     }
@@ -2418,46 +2338,47 @@
 
   var COMMANDS = {
     help: function () {
-      termLog(lang === "en" ? "Available commands:" : "Доступные команды:", "sys");
-      termLog("  help / ? - " + (lang === "en" ? "show this list" : "показать список"), "info");
-      termLog("  oracle - " + T("launch ORACLE system control panel", "запустить панель управления ОРАКУЛ"), "info");
-      termLog("  reboot - " + (lang === "en" ? "reset site to pristine state" : "сбросить сайт до первозданного вида"), "info");
-      termLog("  clear - " + (lang === "en" ? "clear terminal" : "очистить терминал"), "info");
-      termLog("  status - " + (lang === "en" ? "show session status" : "показать статус сессии"), "info");
-      termLog("  logs - " + T("document operation history", "история работы с документом"), "info");
-      termLog("  syslogs - " + T("access hierarchy revisions", "редакции иерархии доступа"), "info");
-      termLog(lang === "en" ? "  unknown - command undefined" : "  неизвестно - команда не определена", "info");
+      termLog(t("help.header"), "sys");
+      termLog(t("help.command.help"), "info");
+      termLog(t("help.command.oracle"), "info");
+      termLog(t("help.command.reboot"), "info");
+      termLog(t("help.command.clear"), "info");
+      termLog(t("help.command.status"), "info");
+      termLog(t("help.command.logs"), "info");
+      termLog(t("help.command.syslogs"), "info");
+      termLog(t("help.about.unknown"), "info");
     },
     clear: function () {
       if (termLogEl) termLogEl.innerHTML = "";
-      termLog(lang === "en" ? "Terminal cleared" : "Терминал очищен", "sys");
+      termLog(t("terminal.cleared"), "sys");
     },
     status: function () {
       var until = getBlackoutUntil();
       var blo = until && Date.now() < until
-        ? (lang === "en" ? "ACTIVE (" + Math.ceil((until - Date.now()) / 60000) + " min left)" : "АКТИВЕН (осталось " + Math.ceil((until - Date.now()) / 60000) + " мин)")
-        : (lang === "en" ? "INACTIVE" : "НЕАКТИВЕН");
-      termLog("Session: " + sessionId, "info");
-      termLog("Mentions: " + unlockedCount + "/" + dynamicTotalMentions, "info");
+        ? (t("status.blackout.active", Math.ceil((until - Date.now()) / 60000)))
+        : (t("status.inactive"));
+      termLog(t("status.session") + sessionId, "info");
+      termLog(t("status.mentions") + unlockedCount + "/" + dynamicTotalMentions, "info");
       termLog(
-        (lang === "en" ? "Encryption mode: " : "Режим шифрования: ") +
-          (encryptionModeActive ? (lang === "en" ? "ACTIVE" : "АКТИВЕН") : (lang === "en" ? "INACTIVE" : "НЕАКТИВЕН")),
+        t("status.encryption.label") +
+          (encryptionModeActive ? t("status.encryption.active") : t("status.encryption.inactive")),
         encryptionModeActive ? "warn" : "info"
       );
       termLog(
-        (lang === "en" ? "Document scan: " : "Сканирование документа: ") +
+        (t("status.scan.label")) +
           (documentScanComplete
-            ? (lang === "en" ? "CLEAN" : "ЧИСТО")
+            ? (t("status.scan.clean"))
             : documentInfectionPhaseActive
-              ? (lang === "en" ? "CONTAMINATED" : "ЗАРАЖЁН")
-              : (lang === "en" ? "PENDING" : "ОЖИДАНИЕ")),
+              ? (t("status.scan.contaminated"))
+              : (t("status.scan.pending"))),
         documentInfectionPhaseActive ? "cog" : "info"
       );
-      termLog("Blackout: " + blo, (blo.indexOf("ACTIVE") !== -1 || blo.indexOf("АКТИВЕН") !== -1) ? "err" : "info");
-      termLog("KE-01: " + keStep() + "/3", "info");
+      termLog(t("status.blackout.label") + blo, blo === t("status.blackout.active.plain") ? "err" : "info");
+      termLog(t("status.ke.step") + keStep() + "/3", "info");
       if (documentScanComplete && keStep() < 2) termLog(o5AuthCode(), "sys");
       termLog(
-        "Influence: " + (unlockedCount === 0 ? "0% — dormant" : Math.round((unlockedCount / (dynamicTotalMentions || 1)) * 100) + "%"),
+        t("status.influence") +
+          (unlockedCount === 0 ? t("status.influence.none") : t("status.influence.value", Math.round((unlockedCount / (dynamicTotalMentions || 1)) * 100))),
         "info"
       );
     },
@@ -2466,7 +2387,7 @@
   function processCommand(raw) {
     var cmd = raw.trim();
     if (!cmd) return;
-    audit("command", "terminal --input " + cmd, "command executed: " + cmd.split(/\s+/)[0], "выполнена команда " + cmd.split(/\s+/)[0]);
+    audit("command", "terminal --input " + cmd, t("audit.command.execute", cmd.split(/\s+/)[0]));
     termAddEntry(cmd, "user");
     var low = cmd.toLowerCase().replace(/\s+/g, "");
     var spacedLow = cmd.toLowerCase().trim();
@@ -2475,7 +2396,7 @@
       oracleLoginTmp = cmd.toUpperCase();
       oracleLoginStage = 2;
       if (termInput) termInput.type = "password";
-      termLog(lang === "en" ? "ORACLE Key:" : "Ключ ОРАКУЛ:", "sys");
+      termLog(t("status.oracle.key.label"), "sys");
       return;
     }
     if (oracleLoginStage === 2) {
@@ -2483,18 +2404,18 @@
       oracleLoginStage = 0;
       if (oracleLoginTmp === "EMP-1104" && cmd.toUpperCase() === "OR-KEY-8192") {
         try { sessionStorage.setItem('oracle_auth_passed', 'true'); } catch (e) {}
-        termLog(lang === "en" ? "AUTHORIZATION SUCCESS. LAUNCHING PANEL..." : "АВТОРИЗАЦИЯ УСПЕШНА. ЗАПУСК ПАНЕЛИ...", "ok");
+        termLog(t("terminal.auth.success"), "ok");
         handleOracleCommand();
       } else {
-        termLog(lang === "en" ? "AUTHORIZATION FAILED." : "ОТКАЗ АВТОРИЗАЦИИ.", "err");
+        termLog(t("terminal.auth.failed"), "err");
       }
       return;
     }
 
     if (low === "help" || low === "?") COMMANDS.help();
     else if (low === "oracle" || low === "oraclectl" || low === "oracle-panel" || low === "openoracle" || spacedLow === "open oracle") {
-      termLog(lang === "en" ? "ORACLE INTERFACE REQUIRES AUTHORIZATION" : "ИНТЕРФЕЙС ОРАКУЛ ТРЕБУЕТ АВТОРИЗАЦИИ", "warn");
-      termLog(lang === "en" ? "Operator ID:" : "ID оператора:", "sys");
+      termLog(t("terminal.oracle.required"), "warn");
+      termLog(t("terminal.operator.label"), "sys");
       oracleLoginStage = 1;
     }
     else if (low === "clear" || low === "cls") COMMANDS.clear();
@@ -2504,10 +2425,10 @@
     else if (low === "scandocument" || low === "documentscan" || low === "scan") {
       if (!documentAttackBegan) {
         termLog(
-          lang === "en" ? "'" + cmd + "' is not recognized as a command" : "'" + cmd + "' не является командой",
+          t("common.cmd.not.recognized", cmd),
           "err"
         );
-        termLog(lang === "en" ? "Type help for list" : "Введите help для списка", "info");
+        termLog(t("common.type.help"), "info");
       } else logDocumentScanStatus();
     } else if (low === "logs" || low === "log" || spacedLow === "show logs") handleLogsCommand();
     else if (low === "syslogs" || low === "syslog" || spacedLow === "system logs") handleSyslogsCommand();
@@ -2528,10 +2449,10 @@
     else if (low === "status" || low === "whoami" || low === "id" || low === "location") COMMANDS.status();
     else {
       termLog(
-        lang === "en" ? "'" + cmd + "' is not recognized as a command" : "'" + cmd + "' не является командой",
+        t("common.cmd.not.recognized", cmd),
         "err"
       );
-      termLog(lang === "en" ? "Type help for list" : "Введите help для списка", "info");
+      termLog(t("common.type.help"), "info");
     }
   }
 
