@@ -882,6 +882,30 @@ body.encryption-mode .k-mention.unlocked {
   text-shadow: 0 0 12px rgba(87, 224, 106, 0.85);
 }
 .k-mention.encryption-fixed { animation: cipher-fixed 0.4s ease-out; }
+/* Источник заражения, который игрок ещё не запечатал: заметно «живой»,
+   чтобы было понятно, что скан не завершится, пока его не зашифруют. */
+.k-mention.unsealed-source {
+  border-color: var(--red) !important;
+  background: rgba(179, 18, 27, 0.14) !important;
+  box-shadow: 0 0 14px rgba(179, 18, 27, 0.45) !important;
+}
+/* Момент прорыва: имя раскрывается само. */
+.k-mention.mention-breach { animation: mention-breach 0.9s ease-out; }
+/* Имя, запечатанное «на опережение», не раскрывается: остаётся глухим блоком. */
+.k-mention.sealed-hidden { border-color: var(--cyan); }
+/* шифратор работает поверх скрытого имени: показываем слой .km-resolved */
+.k-mention.encrypting .km-hidden { display: none; }
+.k-mention.encrypting .km-resolved {
+  display: inline;
+  color: var(--cyan);
+  font-family: "VT323", monospace;
+  letter-spacing: 0.06em;
+}
+@keyframes mention-breach {
+  0%   { transform: scale(1); filter: brightness(2.4); }
+  40%  { transform: scale(1.12); filter: brightness(1.6); }
+  100% { transform: scale(1); filter: none; }
+}
 .k-mention.encryption-rejected { animation: cipher-rejected 0.32s linear; }
 @keyframes cipher-ready { 50% { filter: brightness(1.45); } }
 @keyframes cipher-fixed {

@@ -552,31 +552,25 @@
     el.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (encryptionModeActive) {
-        if (el.classList.contains("encryption-ready")) { fixMentionEncryption(el); }
-        else if (el.classList.contains("unlocked")) {
-          startMentionEncryption(el);
-          el.classList.add("encryption-rejected");
-          setTimeout(function () { el.classList.remove("encryption-rejected"); }, 320);
-        }
-        return;
-      }
-      if (documentInfectionPhaseActive && !el.classList.contains("unlocked")) {
-        termLog(
-          lang === "en"
-            ? "[O5] DESIGNATION LOCKED DURING DOCUMENT SCAN"
-            : "[O5] ОБОЗНАЧЕНИЕ ЗАБЛОКИРОВАНО НА ВРЕМЯ СКАНИРОВАНИЯ ДОКУМЕНТА",
-          "warn"
-        );
-        return;
-      }
-      if (cipherProtocolComplete && !el.classList.contains("unlocked")) {
+      // Запечатанное имя не раскрывается: либо протокол уже завершён (как и
+      // раньше), либо это «глухая» маска, которую вообще нельзя было раскрывать.
+      if (el.classList.contains("encryption-fixed") &&
+          (cipherProtocolComplete || el.classList.contains("sealed-hidden"))) {
         termLog(
           lang === "en"
             ? "[CIPHER-3U] DESIGNATION PERMANENTLY SEALED // RE-EXPOSURE DENIED"
             : "[ШИФРАТОР-3U] ОБОЗНАЧЕНИЕ ОКОНЧАТЕЛЬНО ЗАПЕЧАТАНО // ПОВТОРНОЕ РАСКРЫТИЕ ЗАПРЕЩЕНО",
           "warn"
         );
+        return;
+      }
+      if (encryptionModeActive) {
+        if (el.classList.contains("encryption-ready")) { fixMentionEncryption(el); }
+        else if (canEncryptMention(el)) {
+          startMentionEncryption(el);
+          el.classList.add("encryption-rejected");
+          setTimeout(function () { el.classList.remove("encryption-rejected"); }, 320);
+        }
         return;
       }
       if (!el.classList.contains("unlocked")) {
@@ -607,12 +601,23 @@
   var UNLOCKED_HOVER = lang === "en" ? "There is no way back" : "Пути назад нет";
   var LOCKED_HOVER = lang === "en" ? "Designation classified // Click to decrypt" : "Обозначение засекречено // Нажмите для дешифровки";
   var ENCRYPTION_HOVER = lang === "en" ? "Keep the encryption cursor over the designation" : "Удерживайте курсор шифрования над обозначением";
-  var ENCRYPTION_FIX = lang === "en" ? "Encryption complete // Click to lock cipher" : "Шифрование завершено // Нажмите для фиксации шифра";
+  var ENCRYPTION_FIX = lang === "en" ? "Click to lock the cipher" : "Нажмите, чтобы зафиксировать шифр";
+  var ENCRYPTION_NEEDED = lang === "en" ? "Unsealed source // Hold the encryption cursor to seal it" : "Незапечатанный источник // Удержите курсор шифрования, чтобы запечатать";
+  var ENCRYPTION_CLICK_LOCK = lang === "en" ? "Cipher complete // Click to lock" : "Шифр готов // Нажмите для фиксации";
   var erasureOrderOpen = false;
   var documentInfectionPhaseActive = false;
   var documentScanComplete = false;
   var cipherProtocolComplete = false;
   var memeticSeizureActive = false;
+  // Имена, не раскрытые на момент старта сканирования, становятся вторичными
+  // источниками заражения: они «прорываются» через задержку и дают новую зону.
+  // Кто раскрыт ПОСЛЕ старта — источником не становится.
+  var breachCandidates = [];
+  var breachPending = 0;
+  var breachTimer = null;
+  var BREACH_DELAY_MIN = 9000;
+  var BREACH_DELAY_MAX = 16000;
+  var BREACH_RETRY = 3500;
   var infectionRecords = [];
   var infectionSpreadTimer = null;
   var infectionSerial = 0;
@@ -658,19 +663,42 @@
     return n;
   }
 
+  // Прогресс скана для статусной строки: он не должен «висеть» остановленным,
+  // даже когда все зоны очищены, но незапечатанные источники ещё живы.
+  function renderScanProgress() {
+    var meterText = document.getElementById("k-meter-text");
+    if (!meterText) return;
+    if (!documentInfectionPhaseActive) { setMeterLabel("default"); return; }
+    var open = countUnlockedMentions();
+    var sealed = 0;
+    mentions.forEach(function (el) { if (el.classList.contains("encryption-fixed")) sealed++; });
+    var unsealedSources = breachCandidates.filter(function (el) {
+      return !el.classList.contains("encryption-fixed");
+    }).length;
+    var zones = countActiveInfections();
+    setMeterLabel("corrupt");
+    meterText.textContent =
+      (lang === "en"
+        ? "SEALED " + sealed + "/" + mentions.length + " · ZONES " + zones
+        : "ЗАПЕЧАТАНО " + sealed + "/" + mentions.length + " · ЗОН " + zones)
+      + (open ? (lang === "en" ? " · EXPOSED " + open : " · ОТКРЫТО " + open) : "")
+      + (unsealedSources ? (lang === "en" ? " · UNSEALED SRC " + unsealedSources : " · НЕЗАПЕЧАТ. ИСТ. " + unsealedSources) : "");
+    meterText.classList.toggle("blink", open > 0);
+  }
+
   function startCorruptionMeter() {
     if (corruptionTickTimer) return;
     corruptionTakeoverTriggered = false;
     setMeterLabel("corrupt");
-    renderCorruptionMeter();
+    renderScanProgress();
     corruptionTickTimer = setInterval(function () {
       if (!documentInfectionPhaseActive) return;
       var active = countActiveInfections();
-      if (active <= 0) return;
+      if (active <= 0) { renderScanProgress(); return; }
       corruptionMeter += active * CORRUPTION_PER_ZONE_PER_SEC;
       if (corruptionMeter >= CORRUPTION_MAX) {
         corruptionMeter = CORRUPTION_MAX;
-        renderCorruptionMeter();
+        renderScanProgress();
         if (!corruptionTakeoverTriggered) {
           corruptionTakeoverTriggered = true;
           stopCorruptionMeter();
@@ -678,7 +706,7 @@
         }
         return;
       }
-      renderCorruptionMeter();
+      renderScanProgress();
     }, CORRUPTION_TICK_MS);
   }
 
@@ -974,6 +1002,7 @@
     record.sourceMention = sourceMention || null;
     infectionRecords.push(record);
     infectionCount++;
+    if (record.sourceMention) record.sourceMention.classList.add("mention-source-active");
     if (infectionCount >= INFECTION_TARGET_COUNT) {
       termLog(
         lang === "en" ? "[ANOMALY] CONTAMINATION THRESHOLD REACHED // " + infectionCount + " ZONES" : "[АНОМАЛИЯ] ПОРОГ НАКОПЛЕНИЯ ДОСТИГНУТ // " + infectionCount + " ЗОН",
@@ -981,6 +1010,7 @@
       );
     }
     record.el.dataset.infectionId = record.id;
+    renderScanProgress();
     record.enterHandler = function () { startRecordCleaning(record); };
     record.leaveHandler = function () { scheduleRecordInfectionResume(record); };
     record.el.addEventListener("pointerenter", record.enterHandler);
@@ -1036,16 +1066,25 @@
     }, 1500);
   }
 
+  // Условие завершения скана:
+  //   • ни одного раскрытого (незапечатанного) обозначения;
+  //   • ни одного незапечатанного источника прорыва;
+  //   • ни одной неочищенной зоны заражения.
+  // Пока есть чем заражаться — скан не завершается, документ остаётся
+  // заблокированным (курсор, statusbar, запрет смены языка/перезагрузки).
   function checkDocumentScanCompletion() {
-    if (countUnlockedMentions() > 0) return;
-    var wasSourceDriven = infectionRecords.some(function (r) { return !!r.sourceMention; });
-    if (!wasSourceDriven && infectionCount < INFECTION_TARGET_COUNT) return;
+    if (!documentInfectionPhaseActive) return false;
+    if (countUnlockedMentions() > 0) return false;
+    if (breachCandidates.length > 0) return false;
     var hasActiveInfection = infectionRecords.some(function (record) { return !record.cleaned; });
-    if (hasActiveInfection) return;
+    if (hasActiveInfection) return false;
+
     documentInfectionPhaseActive = false;
     documentScanComplete = true;
     cipherProtocolComplete = true;
     memeticSeizureActive = false;
+    breachCandidates = [];
+    if (breachTimer) { clearTimeout(breachTimer); breachTimer = null; }
     document.body.classList.remove("document-scan-mode");
     if (!encryptionModeActive) customCursor.hide();
     resetCorruptionMeter();
@@ -1054,13 +1093,46 @@
       if (record.reinfectionTimer) { clearTimeout(record.reinfectionTimer); record.reinfectionTimer = null; }
       record.el.classList.remove("infection-target", "infection-cleansing", "infection-saturated");
     });
+    // Документ снова доступен: выходим из режима шифрования целиком.
+    deactivateEncryptionMode(false);
     termLog(
       lang === "en"
         ? "[O5] DOCUMENT SCAN COMPLETE // ALL CONTAMINATED ZONES RESTORED"
         : "[O5] СКАНИРОВАНИЕ ДОКУМЕНТА ЗАВЕРШЕНО // ВСЕ ЗАРАЖЁННЫЕ ЗОНЫ ВОССТАНОВЛЕНЫ",
       "sys"
     );
+    if (breachPending > 0) {
+      termLog(
+        lang === "en"
+          ? "[O5] UNSEALED DESIGNATIONS BREACHED DURING SCAN: " + breachPending
+          : "[O5] ПРОРЫВОВ НЕЗАПЕЧАТАННЫХ ОБОЗНАЧЕНИЙ ЗА ВРЕМЯ СКАНИРОВАНИЯ: " + breachPending,
+        "warn"
+      );
+    }
+    handleErasureInterlockReleased();
+    return true;
   }
+
+  // Скан закончился — в терминал приходит следующая ступень (последовательность KE-01).
+  function handleErasureInterlockReleased() {
+    var backupsDone = false;
+    try { backupsDone = sessionStorage.getItem("scp-backups-erased") === "1"; } catch (e) {}
+    termLog(
+      lang === "en" ? "[O5] ERASURE INTERLOCK RELEASED" : "[O5] МЕЖБЛОКИРОВКА СТИРАНИЯ СНЯТА",
+      "sys"
+    );
+    termLog(
+      lang === "en" ? "KE-01 · STEP 1/3: backups -eraseall" : "KE-01 · ШАГ 1/3: backups -eraseall",
+      "info"
+    );
+    if (backupsDone) {
+      termLog(
+        lang === "en" ? "Backup purge already logged in this session — o5auth is available." : "Зачистка резервных копий уже зафиксирована в этой сессии — o5auth доступна.",
+        "info"
+      );
+    }
+  }
+
 
   function triggerTotalTakeover() {
     documentInfectionPhaseActive = false;
@@ -1120,6 +1192,8 @@
     record.el.classList.add("infection-cleansed");
     record.el.dataset.infectionId = "PROTECTED";
     record.el.classList.add("infection-protected");
+    if (record.breach) armBreach(); // прорвавшееся имя ещё может дать новую зону
+    renderScanProgress();
     termLog(
       lang === "en" ? "[SCAN] ZONE RESTORED // " + record.id + " → PROTECTED (90s)" : "[СКАНИРОВАНИЕ] ЗОНА ВОССТАНОВЛЕНА // " + record.id + " → ЗАЩИТА (90с)",
       "sys"
@@ -1136,6 +1210,7 @@
         if (record.sourceMention) {
           if (record.sourceMention.classList.contains("unlocked")) scheduleInfectionSpread(record.sourceMention);
         } else scheduleInfectionSpread(null);
+        if (record.breach) armBreach();
       }
     }, 90000);
     if (record.sourceMention) {
@@ -1213,6 +1288,7 @@
     setMeterLabel("corrupt");
     renderCorruptionMeter();
     startCorruptionMeter();
+    renderScanProgress();
     termLog(
       lang === "en" ? "[O5] DOCUMENT INTEGRITY SCAN STARTED" : "[O5] ЗАПУЩЕНО СКАНИРОВАНИЕ ЦЕЛОСТНОСТИ ДОКУМЕНТА",
       "sys"
@@ -1228,6 +1304,17 @@
     } else {
       startRandomInfectionZone(null);
     }
+    // Прорыв: только те имена, что были НЕ раскрыты в этот момент. Раскрытые
+    // позже (в том числе через К-4) источниками не становятся.
+    breachCandidates = collectBreachCandidates();
+    breachCandidates.forEach(function (el) {
+      var fold = el.closest(".fold");
+      var btn = fold ? fold.querySelector(".fold-btn") : null;
+      if (fold && !fold.classList.contains("open") && btn) btn.classList.add("mention-source-active");
+      else el.classList.add("mention-source-active");
+    });
+    refreshMentionHoverTitles();
+    armBreach();
   }
 
   function handleErasureOrderOpened() {
@@ -1390,6 +1477,9 @@
       if (record.enterHandler) record.el.removeEventListener("pointerenter", record.enterHandler);
       if (record.leaveHandler) record.el.removeEventListener("pointerleave", record.leaveHandler);
     });
+    if (breachTimer) { clearTimeout(breachTimer); breachTimer = null; }
+    breachCandidates = [];
+    breachPending = 0;
     infectionRecords = [];
     infectionSerial = 0;
     infectionCount = 0;
@@ -1493,7 +1583,8 @@
     var resolved = el.querySelector(".km-resolved");
     if (resolved && typeof el._encryptionSource === "string") resolved.textContent = el._encryptionSource;
     el._encryptionProgress = 0;
-    el.classList.remove("encryption-ready", "encryption-fixed", "encryption-rejected");
+    el.classList.remove("encryption-ready", "encryption-fixed", "encryption-rejected", "encrypting");
+    if (!el.classList.contains("unlocked") && resolved) resolved.textContent = getMentionSource(el);
   }
   function deactivateEncryptionMode(logExit) {
     if (!encryptionModeActive) return;
@@ -1507,20 +1598,42 @@
       "sys"
     );
   }
+  // В покое имя либо полностью скрыто (████ дефолтной маской), либо полностью
+  // раскрыто. Шифратор работает по «слою» .km-resolved: открытые символы
+  // заменяются на █ по мере прогресса. Для имени, которое игрок никогда не
+  // раскрывал, после фиксации возвращается исходная маска.
   function renderMentionEncryption(el) {
     var resolved = el.querySelector(".km-resolved");
     var source = getMentionSource(el);
     if (!resolved || !source) return 0;
     var chars = Array.from(source);
     var progress = Math.min(el._encryptionProgress || 0, chars.length);
+    el.classList.toggle("encrypting", progress > 0);
     resolved.textContent = chars.map(function (ch, i) { return i < progress ? "█" : ch; }).join("");
     return chars.length;
   }
+  function canEncryptMention(el) {
+    if (el.classList.contains("encryption-fixed")) return false;
+    if (el.classList.contains("unlocked")) return true;
+    // незапечатанный источник можно «запечатать на опережение», даже пока он
+    // ещё не раскрылся: в тексте он виден как ██████
+    return documentInfectionPhaseActive && breachCandidates.indexOf(el) !== -1;
+  }
   function startMentionEncryption(el) {
-    if (!encryptionModeActive || !el.classList.contains("unlocked") || el.classList.contains("encryption-ready") || el._encryptionTimer) return;
+    if (!encryptionModeActive || !canEncryptMention(el) || el.classList.contains("encryption-ready") || el._encryptionTimer) return;
+    if (el.classList.contains("encryption-fixed")) {
+      termLog(
+        lang === "en"
+          ? "[CIPHER-3U] DESIGNATION PERMANENTLY SEALED // RE-EXPOSURE DENIED"
+          : "[ШИФРАТОР-3U] ОБОЗНАЧЕНИЕ ОКОНЧАТЕЛЬНО ЗАПЕЧАТАНО // ПОВТОРНОЕ РАСКРЫТИЕ ЗАПРЕЩЕНО",
+        "warn"
+      );
+      return;
+    }
     cancelMentionEncryptionRollback(el);
     var total = Array.from(getMentionSource(el)).length;
     if (!total) return;
+    if (!el.classList.contains("unlocked")) el.classList.add("encrypting");
     el.classList.add("encryption-running");
     el._encryptionTimer = setInterval(function () {
       el._encryptionProgress = Math.min(total, (el._encryptionProgress || 0) + 1);
@@ -1540,6 +1653,7 @@
   }
   function fixMentionEncryption(el) {
     if (!el.classList.contains("encryption-ready")) return;
+    el._wasUnlocked = el.classList.contains("unlocked");
     stopMentionEncryption(el);
     cancelMentionEncryptionRollback(el);
     el.classList.remove("unlocked", "encryption-ready", "mention-source-active");
@@ -1548,52 +1662,121 @@
     if (elFold) { var elBtn = elFold.querySelector(".fold-btn"); if (elBtn) elBtn.classList.remove("mention-source-active"); }
     var resolved = el.querySelector(".km-resolved");
     if (resolved) resolved.textContent = getMentionSource(el);
+    el.classList.remove("unsealed-source", "mention-breach");
+    if (!el._wasUnlocked && resolved) {
+      // имя не раскрывали — оно должно остаться скрытым, а не «засветиться»
+      resolved.textContent = getMentionSource(el).replace(/\S/g, "█");
+      el.classList.add("sealed-hidden");
+    }
     var remaining = updateMeter();
+    renderScanProgress();
     termLog(
       lang === "en"
         ? "[CIPHER] DESIGNATION LOCKED // EXPOSED NAMES REMAINING: " + remaining
         : "[ШИФР] ОБОЗНАЧЕНИЕ ЗАФИКСИРОВАНО // ОТКРЫТЫХ ИМЁН ОСТАЛОСЬ: " + remaining,
       "sys"
     );
-    stopInfectionsFromSource(el);
-    checkDocumentScanCompletion();
-    if (remaining === 0) {
+    var wasBreachSource = breachCandidates.indexOf(el) !== -1;
+    if (wasBreachSource) {
+      cancelBreachFor(el);
       termLog(
-        lang === "en" ? "[O5] ALL EXPOSED DESIGNATIONS SECURED" : "[O5] ВСЕ ОТКРЫТЫЕ ОБОЗНАЧЕНИЯ ЗАШИФРОВАНЫ",
+        lang === "en"
+          ? "[CIPHER-3U] UNSEALED SOURCE SEALED BEFORE BREACH // CHANNEL CLOSED"
+          : "[ШИФРАТОР-3U] НЕЗАПЕЧАТАННЫЙ ИСТОЧНИК ЗАПЕЧАТАН ДО ПРОРЫВА // КАНАЛ ЗАКРЫТ",
         "sys"
       );
-      setTimeout(function () {
-        deactivateEncryptionMode(false);
-        if (erasureOrderOpen && !documentInfectionPhaseActive) startDocumentInfectionPhase(false);
-      }, 350);
+    }
+    detachInfectionsFromSource(el);
+    renderScanProgress();
+    checkDocumentScanCompletion();
+  }
+  // Печать источника обрывает только его канал: уже заражённые абзацы остаются
+  // как ручная работа для игрока (их нужно очистить курсором), новые от этого
+  // имени больше не появляются. Раньше здесь текст восстанавливался и записи
+  // удалялись — из-за этого «пропадала» ручная уборка, а скан не мог завершиться.
+  function detachInfectionsFromSource(sourceEl) {
+    var orphaned = 0;
+    infectionRecords.forEach(function (rec) {
+      if (rec.sourceMention !== sourceEl || rec.cleaned) return;
+      // Зона, открытая прорывом, — уже состоявшееся заражение: она остаётся
+      // привязанной к источнику, но новых зон источник больше не даёт.
+      if (rec.breach) return;
+      rec.sourceMention = null;
+      rec.spreadTriggered = false;
+      orphaned++;
+    });
+    cancelBreachFor(sourceEl);
+    checkDocumentScanCompletion();
+    if (orphaned) {
+      termLog(
+        lang === "en"
+          ? "[CIPHER-3U] SOURCE SEALED // ONGOING INFECTIONS CUT OFF: " + orphaned + " — RESTORE THEM MANUALLY"
+          : "[ШИФРАТОР-3U] ИСТОЧНИК ЗАПЕЧАТАН // ОБОРВАНО ТЕКУЩИХ ЗАРАЖЕНИЙ: " + orphaned + " — ВОССТАНОВИТЕ ИХ ВРУЧНУЮ",
+        "sys"
+      );
     }
   }
-  function stopInfectionsFromSource(sourceEl) {
-    for (var i = infectionRecords.length - 1; i >= 0; i--) {
-      var rec = infectionRecords[i];
-      if (rec.sourceMention !== sourceEl) continue;
-      if (rec.cleaned) continue;
-      stopRecordInfection(rec);
-      stopRecordCleaning(rec);
-      cancelRecordResume(rec);
-      if (rec.reinfectionTimer) { clearTimeout(rec.reinfectionTimer); rec.reinfectionTimer = null; }
-      restoreRecordText(rec);
-      if (rec.isAppendix) {
-        hideAppendixFlood(rec);
-        if (rec.logEl) rebindCorruptLines(rec.logEl);
-      }
-      rec.el.classList.remove("infection-target", "infection-cleansing", "infection-saturated");
-      rec.el.removeAttribute("data-infection-id");
-      if (rec.enterHandler) rec.el.removeEventListener("pointerenter", rec.enterHandler);
-      if (rec.leaveHandler) rec.el.removeEventListener("pointerleave", rec.leaveHandler);
-      infectionRecords.splice(i, 1);
-    }
+  // ---- движок «прорывов» -------------------------------------------------
+  // Имена, не раскрытые на момент открытия К-4, остаются каналом объекта:
+  // спустя случайную задержку обозначение раскрывается само и открывает новую
+  // зону заражения. Запечатать его можно только шифратором — после этого
+  // канал закрыт, а уже заражённые абзацы остаются на ручную уборку.
+  function cancelBreachFor(sourceEl) {
+    breachCandidates = breachCandidates.filter(function (el) { return el !== sourceEl; });
+    if (!breachCandidates.length && breachTimer) { clearTimeout(breachTimer); breachTimer = null; }
+  }
+  function armBreach() {
+    if (!documentInfectionPhaseActive || breachTimer || !breachCandidates.length) return;
+    breachTimer = setTimeout(runBreach, BREACH_DELAY_MIN + Math.random() * (BREACH_DELAY_MAX - BREACH_DELAY_MIN));
+  }
+  function runBreach() {
+    breachTimer = null;
+    if (!documentInfectionPhaseActive) return;
+    breachCandidates = breachCandidates.filter(function (el) {
+      return el.isConnected && !el.classList.contains("encryption-fixed");
+    });
+    if (!breachCandidates.length) return;
+
+    var free = breachCandidates.filter(function (el) {
+      // источник, который уже дал зону, повторно не «прорывается», пока жива зона
+      return !infectionRecords.some(function (r) { return r.sourceMention === el && !r.cleaned; });
+    });
+    if (!free.length) { breachTimer = setTimeout(runBreach, BREACH_RETRY); return; }
+
+    var src = free[(Math.random() * free.length) | 0];
+    breachPending++;
     termLog(
       lang === "en"
-        ? "[CIPHER-3U] SOURCE SUPPRESSED // ONGOING INFECTIONS FROM THIS DESIGNATION HALTED"
-        : "[ШИФРАТОР-3U] ИСТОЧНИК ПОДАВЛЕН // ТЕКУЩИЕ ЗАРАЖЕНИЯ ОТ ЭТОГО ИМЕНИ ОСТАНОВЛЕНЫ",
-      "sys"
+        ? "[ANOMALY] UNSEALED DESIGNATION BREACHED // IT IS EXPOSED NOW — SEAL THE SOURCE"
+        : "[АНОМАЛИЯ] НЕЗАПЕЧАТАННОЕ ОБОЗНАЧЕНИЕ ПРОРВАЛОСЬ // ТЕПЕРЬ ОНО ОТКРЫТО — ЗАПЕЧАТАЙТЕ ИСТОЧНИК",
+      "cog"
     );
+    // прорыв = принудительное раскрытие: имя становится видимым и «заразным»
+    if (!src.classList.contains("unlocked")) {
+      resetMentionEncryption(src);
+      src.classList.add("unlocked");
+      var burstEl = src;
+      burstEl.classList.add("mention-breach");
+      setTimeout(function () { burstEl.classList.remove("mention-breach"); }, 900);
+      var decryptAudio = document.getElementById("decrypt-audio");
+      if (decryptAudio) {
+        try { var clone = decryptAudio.cloneNode(); clone.volume = 0.35; clone.currentTime = 0; clone.play().catch(function () {}); } catch (err) {}
+      }
+      updateMeter();
+      if (!encryptionModeActive) activateEncryptionMode();
+    }
+    var rec = startRandomInfectionZone(src);
+    if (!rec) { breachTimer = setTimeout(runBreach, BREACH_RETRY); return; }
+    rec.breach = true;
+    armBreach();
+  }
+  function collectBreachCandidates() {
+    // только те, что были НЕ раскрыты в момент старта сканирования
+    var list = [];
+    mentions.forEach(function (el) {
+      if (!el.classList.contains("unlocked")) list.push(el);
+    });
+    return list;
   }
   function activateEncryptionMode() {
     var exposed = countUnlockedMentions();
@@ -1633,16 +1816,27 @@
   }
   function refreshMentionHoverTitles() {
     mentions.forEach(function (el) {
-      if (el.classList.contains("encryption-ready")) el.setAttribute("title", ENCRYPTION_FIX);
+      // Незапечатанный источник подсвечивается, пока скан идёт.
+      var isBreachSource = documentInfectionPhaseActive &&
+        breachCandidates.indexOf(el) !== -1 &&
+        !el.classList.contains("encryption-fixed");
+      el.classList.toggle("unsealed-source", isBreachSource);
+      if (el.classList.contains("encryption-ready")) el.setAttribute("title", ENCRYPTION_CLICK_LOCK);
+      else if (isBreachSource) el.setAttribute("title", ENCRYPTION_NEEDED);
       else if (encryptionModeActive && el.classList.contains("unlocked")) el.setAttribute("title", ENCRYPTION_HOVER);
       else if (el.classList.contains("unlocked")) el.setAttribute("title", UNLOCKED_HOVER);
       else el.setAttribute("title", LOCKED_HOVER);
     });
   }
-  function updateMeter() {
+  function refreshUnlockedCount() {
     var count = 0;
     mentions.forEach(function (el) { if (el.classList.contains("unlocked")) count++; });
     if (!isEasterEggActive) { unlockedCount = count; dynamicTotalMentions = baseTotalMentions; }
+    return count;
+  }
+  function updateMeter() {
+    refreshUnlockedCount();
+    var count = unlockedCount;
     var unlockedStates = [];
     mentions.forEach(function (el) { unlockedStates.push(el.classList.contains("unlocked") ? 1 : 0); });
     sessionStorage.setItem("scp-km-states", JSON.stringify(unlockedStates));
@@ -1658,6 +1852,7 @@
       else meterText.classList.remove("blink");
     }
     refreshMentionHoverTitles();
+    if (documentInfectionPhaseActive) renderScanProgress();
     if (!isEasterEggActive) maybeInitiateObjectContact();
     return unlockedCount;
   }
@@ -1876,9 +2071,192 @@
       "err"
     );
     termLog(
-      lang === "en" ? "Document scan complete // Awaiting next authorization stage." : "Сканирование документа завершено // Ожидается следующий этап авторизации.",
+      lang === "en" ? "Document scan complete // Continue with KE-01:" : "Сканирование документа завершено // Продолжайте KE-01:",
       "warn"
     );
+    termLog(
+      (keBackups && keBackups.every(function (b) { return b.erased; }))
+        ? (lang === "en" ? "  o5auth <code from status>" : "  o5auth <код из status>")
+        : (lang === "en" ? "  backups -eraseall → backups -list" : "  backups -eraseall → backups -list"),
+      "info"
+    );
+  }
+
+  // ---------------------------------------------------------------- KE-01
+  // Финальная последовательность (см. приложение K-4). Шаг 1 — зачистка
+  // «резервных копий», шаг 2 — авторизация O5, шаг 3 — стирание документа.
+  // Всё держится на уже существующем documentScanComplete.
+  var KE_STATE_KEY = "scp-ke01-step";
+  var KE_BACKUPS_KEY = "scp-backups-erased";
+
+  function keStep() {
+    try { return parseInt(sessionStorage.getItem(KE_STATE_KEY) || "0", 10); } catch (e) { return 0; }
+  }
+  function keSetStep(n) {
+    try { sessionStorage.setItem(KE_STATE_KEY, String(n)); } catch (e) {}
+  }
+  function o5AuthCode() {
+    // Код выводится из идентификатора сессии — в документе его нет намеренно.
+    var seed = sessionId.replace(/[^A-Z0-9]/g, "");
+    var sum = 0;
+    for (var i = 0; i < seed.length; i++) sum = (sum * 31 + seed.charCodeAt(i)) % 10000;
+    return "O5-" + ("0000" + sum).slice(-4);
+  }
+  function backupList() {
+    var lang_label = lang === "en" ? "BACKUP" : "КОПИЯ";
+    return [
+      { id: "BK-01", label: lang_label + " // OFFLINE TAPE — SITE-19", erased: true },
+      { id: "BK-02", label: lang_label + " // CACHE MIRROR — DE-CIX", erased: false },
+      { id: "BK-03", label: lang_label + " // SNAPSHOT — O5-R17", erased: false }
+    ];
+  }
+  var keBackups = null;
+
+  function handleBackupsCommand(raw) {
+    if (!documentScanComplete) {
+      termLog(
+        lang === "en"
+          ? "[KE-01] DENIED // DOCUMENT SCAN INCOMPLETE. FINISH THE SCAN FIRST."
+          : "[KE-01] ОТКАЗАНО // СКАНИРОВАНИЕ ДОКУМЕНТА НЕ ЗАВЕРШЕНО. СНАЧАЛА ЗАВЕРШИТЕ СКАН.",
+        "err"
+      );
+      return;
+    }
+    if (!keBackups) keBackups = backupList();
+    var lc = raw.toLowerCase();
+
+    if (lc.indexOf("-eraseall") !== -1) {
+      keBackups.forEach(function (b) { b.erased = true; });
+      keSetStep(Math.max(keStep(), 1));
+      termLog(
+        lang === "en" ? "[KE-01] backups -eraseall // ALL RECOVERY LINKS SEVERED" : "[KE-01] backups -eraseall // ВСЕ ССЫЛКИ ВОССТАНОВЛЕНИЯ РАЗОРВАНЫ",
+        "sys"
+      );
+      termLog(
+        lang === "en" ? "Verify with: backups -list" : "Проверьте: backups -list",
+        "info"
+      );
+      return;
+    }
+    if (lc.indexOf("-list") !== -1) {
+      termLog(lang === "en" ? "BACKUP INDEX:" : "ИНДЕКС РЕЗЕРВНЫХ КОПИЙ:", "sys");
+      keBackups.forEach(function (b) {
+        termLog(
+          "  " + b.id + " // " + b.label + " // " + (b.erased ? (lang === "en" ? "ERASED" : "УДАЛЕНА") : (lang === "en" ? "AVAILABLE — RECOVERABLE" : "ДОСТУПНА — ВОССТАНОВИМА")),
+          b.erased ? "info" : "err"
+        );
+      });
+      if (keBackups.some(function (b) { return !b.erased; })) {
+        termLog(
+          lang === "en"
+            ? "Some copies survive. Remove them: backups -force -erasebyid <BK-xx>"
+            : "Часть копий уцелела. Удалите их: backups -force -erasebyid <BK-xx>",
+          "warn"
+        );
+      }
+      return;
+    }
+    if (lc.indexOf("-erasebyid") !== -1) {
+      var m = raw.match(/(BK-\d+)/i);
+      if (!m) {
+        termLog(
+          lang === "en" ? "[KE-01] MALFORMED // expected: backups -force -erasebyid BK-02" : "[KE-01] НЕВЕРНЫЙ ФОРМАТ // ожидается: backups -force -erasebyid BK-02",
+          "err"
+        );
+        return;
+      }
+      var id = m[1].toUpperCase();
+      var target = keBackups.filter(function (b) { return b.id === id; })[0];
+      if (!target || target.erased) {
+        termLog(
+          lang === "en" ? "[KE-01] " + id + " // NOTHING TO ERASE" : "[KE-01] " + id + " // НЕЧЕГО УДАЛЯТЬ",
+          "warn"
+        );
+        return;
+      }
+      target.erased = true;
+      termLog(
+        lang === "en" ? "[KE-01] " + id + " // FORCED ERASURE COMPLETE" : "[KE-01] " + id + " // ПРИНУДИТЕЛЬНОЕ СТИРАНИЕ ЗАВЕРШЕНО",
+        "sys"
+      );
+      if (keBackups.every(function (b) { return b.erased; })) {
+        keSetStep(Math.max(keStep(), 1));
+        termLog(lang === "en" ? "KE-01 · STEP 2/3: o5auth" : "KE-01 · ШАГ 2/3: o5auth", "info");
+      }
+      return;
+    }
+    termLog(
+      lang === "en"
+        ? "backups [-eraseall | -list | -force -erasebyid BK-xx]"
+        : "backups [-eraseall | -list | -force -erasebyid BK-xx]",
+      "info"
+    );
+  }
+
+  function handleO5AuthCommand(raw) {
+    if (!documentScanComplete) {
+      termLog(lang === "en" ? "[O5] AUTHORIZATION DENIED // INTERLOCK ACTIVE" : "[O5] АВТОРИЗАЦИЯ ОТКАЗАНА // МЕЖБЛОКИРОВКА АКТИВНА", "err");
+      return;
+    }
+    if (!keBackups || keBackups.some(function (b) { return !b.erased; })) {
+      termLog(
+        lang === "en" ? "[O5] AUTHORIZATION DENIED // BACKUP COPIES STILL RECOVERABLE" : "[O5] АВТОРИЗАЦИЯ ОТКАЗАНА // РЕЗЕРВНЫЕ КОПИИ ВСЁ ЕЩЁ ВОССТАНОВИМЫ",
+        "err"
+      );
+      termLog(lang === "en" ? "Run backups -eraseall, then verify with backups -list" : "Выполните backups -eraseall, затем проверьте backups -list", "warn");
+      return;
+    }
+    var code = raw.replace(/^o5auth\s*/i, "").trim();
+    if (!code) {
+      termLog(lang === "en" ? "[O5] ENTER SESSION AUTHORIZATION CODE" : "[O5] ВВЕДИТЕ КОД АВТОРИЗАЦИИ СЕССИИ", "sys");
+      termLog(
+        lang === "en"
+          ? "Code is derived from the session identifier — check status."
+          : "Код выводится из идентификатора сессии — смотрите status.",
+        "info"
+      );
+      return;
+    }
+    if (code.toUpperCase() !== o5AuthCode()) {
+      termLog(lang === "en" ? "[O5] AUTHORIZATION FAILED // CODE REJECTED" : "[O5] ОШИБКА АВТОРИЗАЦИИ // КОД ОТКЛОНЁН", "err");
+      return;
+    }
+    keSetStep(2);
+    try { sessionStorage.setItem(KE_BACKUPS_KEY, "1"); } catch (e) {}
+    termLog(
+      lang === "en" ? "[O5] AUTHORIZATION ACCEPTED // SESSION HANDOVER COMPLETE" : "[O5] АВТОРИЗАЦИЯ ПРИНЯТА // ПЕРЕДАЧА СЕССИИ ЗАВЕРШЕНА",
+      "sys"
+    );
+    termLog(lang === "en" ? "KE-01 · STEP 3/3: document -current -purge -sanitize -o5clear" : "KE-01 · ШАГ 3/3: document -current -purge -sanitize -o5clear", "info");
+  }
+
+  function handleDocumentCommand(raw) {
+    if (!documentScanComplete) {
+      termLog(lang === "en" ? "[DOCUMENT] LOCKED // SCAN INCOMPLETE" : "[ДОКУМЕНТ] ЗАБЛОКИРОВАНО // СКАН НЕ ЗАВЕРШЁН", "err");
+      return;
+    }
+    if (keStep() < 2) {
+      termLog(lang === "en" ? "[DOCUMENT] LOCKED // O5 AUTHORIZATION REQUIRED" : "[ДОКУМЕНТ] ЗАБЛОКИРОВАНО // ТРЕБУЕТСЯ АВТОРИЗАЦИЯ O5", "err");
+      termLog(lang === "en" ? "Complete backups -eraseall/-list, then o5auth <code>" : "Выполните backups -eraseall/-list, затем o5auth <код>", "warn");
+      return;
+    }
+    var lc = raw.toLowerCase();
+    var needed = ["-current", "-purge", "-sanitize", "-o5clear"];
+    var missing = needed.filter(function (k) { return lc.indexOf(k) === -1; });
+    if (missing.length) {
+      termLog(
+        lang === "en"
+          ? "[DOCUMENT] MALFORMED // missing keys: " + missing.join(" ")
+          : "[ДОКУМЕНТ] НЕВЕРНЫЙ ФОРМАТ // не хватает ключей: " + missing.join(" "),
+        "err"
+      );
+      termLog(lang === "en" ? "document -current -purge -sanitize -o5clear" : "document -current -purge -sanitize -o5clear", "info");
+      return;
+    }
+    termLog(lang === "en" ? "[O5] FINAL ERASURE CONFIRMED // CONTAINMENT CLOSED" : "[O5] ОКОНЧАТЕЛЬНОЕ СТИРАНИЕ ПОДТВЕРЖДЕНО // СДЕРЖИВАНИЕ ЗАКРЫТО", "sys");
+    termLog(lang === "en" ? "Scrubbing document..." : "Очистка документа...", "sys");
+    setErasureState();
+    setTimeout(function () { redirectToErasedDocument(); }, 1600);
   }
 
   function handleKosstarCommand() {
@@ -2217,6 +2595,11 @@
       termLog("  status - " + (lang === "en" ? "show session status" : "показать статус сессии"), "info");
       termLog("  logs - " + T("document operation history", "история работы с документом"), "info");
       termLog("  syslogs - " + T("access hierarchy revisions", "редакции иерархии доступа"), "info");
+      termLog(
+        "  backups | o5auth | document - " +
+          (lang === "en" ? "KE-01 erasure sequence (after scan)" : "последовательность стирания KE-01 (после скана)"),
+        "info"
+      );
       termLog(lang === "en" ? "  unknown - command undefined" : "  неизвестно - команда не определена", "info");
     },
     clear: function () {
@@ -2245,6 +2628,13 @@
         documentInfectionPhaseActive ? "cog" : "info"
       );
       termLog("Blackout: " + blo, (blo.indexOf("ACTIVE") !== -1 || blo.indexOf("АКТИВЕН") !== -1) ? "err" : "info");
+      if (documentScanComplete) {
+        termLog(
+          (lang === "en" ? "KE-01 step: " : "Этап KE-01: ") + keStep() + "/3" +
+            (keStep() < 2 ? (lang === "en" ? " · O5 code: " : " · код O5: ") + o5AuthCode() : ""),
+          keStep() < 2 ? "warn" : "sys"
+        );
+      }
       termLog(
         "Influence: " + (unlockedCount === 0 ? "0% — dormant" : Math.round((unlockedCount / (dynamicTotalMentions || 1)) * 100) + "%"),
         "info"
@@ -2287,7 +2677,10 @@
       oracleLoginStage = 1;
     }
     else if (low === "clear" || low === "cls") COMMANDS.clear();
-    else if (low === "reboot" || low === "restart" || low === "clearall") rebootTerminal();
+    else if (low === "reboot" || low === "restart" || low === "clearall") {
+      // во время скана reboot блокируется внутри rebootTerminal, после — работает
+      rebootTerminal();
+    }
     else if (low === "scandocument" || low === "documentscan" || low === "scan") {
       if (!documentAttackBegan) {
         termLog(
@@ -2304,6 +2697,9 @@
       contactStage === 1 &&
       (low === "yes" || low === "y" || low === "да" || low === "accept" || low === "iaccept" || low === "согласен")
     ) handleAffirmativeResponse(cmd);
+    else if (low.indexOf("backups") === 0) handleBackupsCommand(cmd);
+    else if (low.indexOf("o5auth") === 0) handleO5AuthCommand(cmd);
+    else if (low.indexOf("document") === 0 && spacedLow !== "document") handleDocumentCommand(cmd);
     else if (low === "o5-erasure" || low === "o5erasure" || low === "erasure" || low === "o5") handleO5Erasure();
     else if (
       low === "kosstarthe1st" || low === "kosstar_the_1st" ||
@@ -2330,7 +2726,7 @@
       if (e.key === "Tab") {
         e.preventDefault();
         var cur = termInput.value.toLowerCase();
-        var all = ["help", "oracle", "reboot", "clear", "status", "logs", "syslogs"];
+        var all = ["help", "oracle", "reboot", "clear", "status", "logs", "syslogs", "backups", "o5auth", "document"];
         for (var i = 0; i < all.length; i++) {
           if (all[i].indexOf(cur) === 0) { termInput.value = all[i]; break; }
         }
