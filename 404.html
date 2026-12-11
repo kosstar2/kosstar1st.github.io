@@ -4,13 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>[DATA EXPUNGED] — SCP FOUNDATION</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="./styles.css" />
     <style>
       :root {
@@ -43,6 +36,11 @@
         background: radial-gradient(ellipse at center,
           transparent 42%, rgba(0,0,0,.6) 100%);
       }
+      /* Базовый сброс вместо удалённого Tailwind: у текстовых блоков нет
+         браузерных полей, поэтому обнуляем их и центрируем сами. */
+      h1, h2, h3, h4, h5, h6, p, figure, blockquote, ul, ol { margin: 0; padding: 0; }
+      ul, ol { list-style: none; }
+      main { display: block; }
       main {
         position: relative;
         z-index: 2;

@@ -4,8 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ОРАКУЛ // Панель управления — SCP Foundation</title>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="../assets/fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Шрифты: локальные woff2 из ../assets (общие с EN-версией). */
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/rajdhani-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../assets/fonts/rajdhani-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../assets/fonts/rajdhani-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("../assets/fonts/rajdhani-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face {
+  font-family: "Share Tech Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+/* Базовый сброс вместо удалённого Tailwind. */
+h1, h2, h3, h4, h5, h6, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img, video, canvas { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+#ntInput:focus-visible { outline: none; }
 :root{
   --bg:#04101c;
   --bg2:#061a2b;
@@ -41,6 +68,8 @@ body:after{
   box-shadow:inset 0 0 220px rgba(0,0,0,.85);
 }
 .mono{font-family:'Share Tech Mono',monospace}
+/* Tailwind удалён: header/footer по умолчанию display:block — фиксируем явно. */
+header, footer { display: block; }
 
 /* ---------- layout ---------- */
 #app{display:grid;grid-template-rows:52px 1fr 26px;height:100vh;}
@@ -313,7 +342,19 @@ td.dim{color:var(--txt-dim)}
 
 <script>
 if(sessionStorage.getItem('oracle_auth_passed') !== 'true') {
-  document.documentElement.innerHTML = '<head><title>UNAUTHORIZED</title><style>body{margin:0;background:#000;overflow:hidden}</style></head><body><div style="position:fixed;inset:0;z-index:9999999;"><video src="../video.mp4" autoplay loop playsinline style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video><div style="position:absolute;inset:0;z-index:2;"></div></div></body>';
+  /* Экран 401: отдельный слой, видео — опция (если файла нет, остаётся верстка). */
+  document.documentElement.innerHTML =
+    '<head><title>UNAUTHORIZED</title></head>' +
+    '<body style="margin:0;background:#000;overflow:hidden">' +
+    '<div style="position:fixed;inset:0;z-index:9999999;display:grid;place-items:center;' +
+    'font-family:monospace;color:#ff4d5e;background:#000;text-align:center">' +
+    '<div><div style="font-size:12px;letter-spacing:.3em;opacity:.7">ДОСТУП ЗАПРЕЩЁН</div>' +
+    '<div style="font-size:44px;letter-spacing:.18em;margin:10px 0">401</div>' +
+    '<div style="font-size:11px;letter-spacing:.22em;color:#6a95b5">' +
+    'ПАНЕЛЬ УПРАВЛЕНИЯ ОРАКУЛ ТРЕБУЕТ АВТОРИЗАЦИИ<br>ВЕРНИТЕСЬ В ТЕРМИНАЛ SCP-K-SIGMA-0001</div>' +
+    '<video src="../assets/video.mp4" autoplay muted loop playsinline ' +
+    'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25;pointer-events:none"></video>' +
+    '</div></div></body>';
   throw new Error("Unauthorized");
 }
 /* =========================================================
@@ -504,11 +545,19 @@ function drawTopo(topo){
   gLand.setAttribute('filter','url(#soft)');
 }
 (async ()=>{
-  const urls=['https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
-              'https://unpkg.com/world-atlas@2/countries-110m.json'];
-  for(const u of urls){
-    try{ const r=await fetch(u); if(!r.ok) continue; drawTopo(await r.json()); break; }catch(e){}
-  }
+  /* Топология мира — локальный ассет (общий с EN-версией), плюс кэш в localStorage. */
+  const CACHE_KEY='oracle-topo-v1';
+  try{
+    const cached=localStorage.getItem(CACHE_KEY);
+    if(cached){ drawTopo(JSON.parse(cached)); return; }
+  }catch(e){}
+  try{
+    const r=await fetch('../assets/countries-110m.json');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const topo=await r.json();
+    drawTopo(topo);
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(topo)); }catch(e){}
+  }catch(e){ console.warn('[ОРАКУЛ] топология карты недоступна', e); }
 })();
 /* линии связи */
 const linkEls=[];
@@ -1100,7 +1149,7 @@ function nodeExec(n,rawLine){
       if(n.payloadArmed){ termPush(n,'warn','нагрузка уже размещена на этом узле'); break; }
       n.payloadArmed=true;
       termPush(n,'warn','payload --deploy');
-      const audio=document.createElement('audio'); audio.src='../nuke.mp3'; audio.play().catch(e=>console.log(e));
+      const audio=document.createElement('audio'); audio.src='../assets/nuke.mp3'; audio.play().catch(e=>console.log(e));
 
       setTimeout(()=>{ if(!n.dead) termPush(n,'sys','Обнаружен новый набор инструкций, чтение...'); }, 1000);
       setTimeout(()=>{ if(!n.dead) termPush(n,'ok','Успех'); }, 5000);

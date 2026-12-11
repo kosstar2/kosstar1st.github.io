@@ -4,8 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORACLE // Control Panel — SCP Foundation</title>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Шрифты: Share Tech Mono — локальный woff2; Rajdhani (консольные подписи)
+   остаётся с Google Fonts: локальную копию специально не тащим, чтобы не
+   тратить ещё ~100 КБ; при недоступности сработает system-ui. */
+/* Rajdhani — подписи и цифры ОРАКУЛ */
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("./assets/fonts/rajdhani-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("./assets/fonts/rajdhani-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("./assets/fonts/rajdhani-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("./assets/fonts/rajdhani-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face {
+  font-family: "Share Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Базовый сброс вместо удалённого Tailwind: у заголовков и списков не должно
+   оставаться браузерных отступов, у body — внешних полей. */
+h1, h2, h3, h4, h5, h6, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img, video, canvas { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+.nt-input:focus-visible, #ntInput:focus-visible { outline: none; }
 :root{
   --bg:#04101c;--bg2:#061a2b;--panel:rgba(8,26,44,.72);--panel-solid:#08192b;
   --line:rgba(94,180,255,.22);--line-strong:rgba(120,200,255,.5);
@@ -23,6 +57,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
   mix-blend-mode:multiply;opacity:.5}
 body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:61;box-shadow:inset 0 0 220px rgba(0,0,0,.85)}
 .mono{font-family:'Share Tech Mono',monospace}
+/* Tailwind удалён: header/footer по умолчанию display:block — фиксируем явно. */
+header, footer { display: block; }
 
 #app{display:grid;grid-template-rows:52px 1fr 26px;height:100vh}
 #main{display:grid;grid-template-columns:300px 1fr 330px;gap:8px;padding:8px;min-height:0}
@@ -258,7 +294,21 @@ td.dim{color:var(--txt-dim)}
 
 <script>
 if(sessionStorage.getItem('oracle_auth_passed') !== 'true') {
-  document.documentElement.innerHTML = '<head><title>UNAUTHORIZED</title><style>body{margin:0;background:#000;overflow:hidden}</style></head><body><div style="position:fixed;inset:0;z-index:9999999;"><video src="video.mp4" autoplay loop playsinline style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video><div style="position:absolute;inset:0;z-index:2;"></div></div></body>';
+  /* Экран 401. Раньше здесь подменялся весь документ и проигрывалось видео —
+     при отсутствующем файле получался просто чёрный экран. Теперь: отдельный
+     слой, затемнение, и видео как опция (если файл есть — оно играет). */
+  document.documentElement.innerHTML =
+    '<head><title>UNAUTHORIZED</title></head>' +
+    '<body style="margin:0;background:#000;overflow:hidden">' +
+    '<div style="position:fixed;inset:0;z-index:9999999;display:grid;place-items:center;' +
+    'font-family:monospace;color:#ff4d5e;background:#000;text-align:center">' +
+    '<div><div style="font-size:12px;letter-spacing:.3em;opacity:.7">ACCESS DENIED</div>' +
+    '<div style="font-size:44px;letter-spacing:.18em;margin:10px 0">401</div>' +
+    '<div style="font-size:11px;letter-spacing:.22em;color:#6a95b5">' +
+    'ORACLE CONTROL PANEL REQUIRES AUTHORIZATION<br>RETURN TO SCP-K-SIGMA-0001 TERMINAL</div>' +
+    '<video src="assets/video.mp4" autoplay muted loop playsinline ' +
+    'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25;pointer-events:none"></video>' +
+    '</div></div></body>';
   throw new Error("Unauthorized");
 }
 /* ========================= PROJECTION (equirectangular, WGS84) ========================= */
@@ -419,11 +469,22 @@ function drawTopo(topo){
   gLand.setAttribute('filter','url(#soft)');
 }
 (async ()=>{
-  const urls=['https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
-              'https://unpkg.com/world-atlas@2/countries-110m.json'];
-  for(const u of urls){
-    try{ const r=await fetch(u); if(!r.ok) continue; drawTopo(await r.json()); break; }catch(e){}
-  }
+  /* Топология мира теперь лежит в репозитории (assets/countries-110m.json,
+     ~105 КБ). Раньше карта тянулась с двух сторонних CDN: при блокировке
+     обоих оставалась пустая сетка.
+     Оффлайн-кэш в localStorage — только для повторных открытий панели. */
+  const CACHE_KEY='oracle-topo-v1';
+  try{
+    const cached=localStorage.getItem(CACHE_KEY);
+    if(cached){ drawTopo(JSON.parse(cached)); return; }
+  }catch(e){}
+  try{
+    const r=await fetch('assets/countries-110m.json');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const topo=await r.json();
+    drawTopo(topo);
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(topo)); }catch(e){}
+  }catch(e){ console.warn('[ORACLE] map topology unavailable', e); }
 })();
 
 /* mesh links */
@@ -1007,7 +1068,7 @@ function nodeExec(n,rawLine){
       if(n.payloadArmed){ termPush(n,'warn','payload already deployed on this node'); break; }
       n.payloadArmed=true;
       termPush(n,'warn','payload --deploy');
-      const audio=document.createElement('audio'); audio.src='nuke.mp3'; audio.play().catch(e=>console.log(e));
+      const audio=document.createElement('audio'); audio.src='assets/nuke.mp3'; audio.play().catch(e=>console.log(e));
 
       setTimeout(()=>{ if(!n.dead) termPush(n,'sys','New instruction set detected, reading...'); }, 1000);
       setTimeout(()=>{ if(!n.dead) termPush(n,'ok','Success'); }, 5000);
