@@ -149,7 +149,7 @@ const tracked = walk(ROOT);
 const tempDir = mkdtempSync(path.join(tmpdir(), "scp-smoke-"));
 
 function checkSyntax(file, code, label) {
-  const tmp = path.join(tempDir, `inline-${Math.random().toString(36).slice(2)}.mjs`);
+  const tmp = path.join(tempDir, `inline-${Math.random().toString(36).slice(2)}.js`);
   writeFileSync(tmp, code, "utf8");
   try {
     execFileSync(process.execPath, ["--check", tmp], { stdio: "pipe" });
@@ -167,6 +167,39 @@ function checkSyntax(file, code, label) {
 
 for (const file of JS_FILES) {
   checkSyntax(rel(file), readFileSync(file, "utf8"), "синтаксис JS");
+}
+
+/* ---------------------------------------------------------- 1b. локали EN/RU */
+
+const LOCALES_DIR = path.join(ROOT, "src", "locales");
+const localeFiles = ["en", "ru"].map((l) => path.join(LOCALES_DIR, `${l}.json`));
+if (localeFiles.every((f) => existsSync(f))) {
+  const locales = {};
+  for (const file of localeFiles) {
+    const name = path.basename(file, ".json");
+    try {
+      locales[name] = JSON.parse(readFileSync(file, "utf8"));
+    } catch (e) {
+      err(rel(file), null, "невалидный JSON: " + e.message);
+    }
+  }
+  const enKeys = Object.keys(locales.en || {});
+  const ruKeys = Object.keys(locales.ru || {});
+  for (const key of enKeys) if (!(key in (locales.ru || {}))) err("src/locales/ru.json", null, `нет ключа «${key}» из en.json`);
+  for (const key of ruKeys) if (!(key in (locales.en || {}))) err("src/locales/en.json", null, `нет ключа «${key}» из ru.json`);
+  const slots = (value) =>
+    typeof value === "string" ? (value.match(/\{\d+\}/g) || []).sort().join(",") : "";
+  for (const key of enKeys) {
+    const a = slots(locales.en[key]);
+    const b = slots((locales.ru || {})[key]);
+    if (a !== b) err("src/locales/ru.json", null, `разные подстановки в «${key}»: ${a || "—"} / ${b || "—"}`);
+  }
+  // каждый ключ, который запрашивает код, должен существовать
+  const used = new Set();
+  const code = readFileSync(path.join(ROOT, "script.js"), "utf8");
+  for (const m of code.matchAll(/\bt\(\s*"([^"]+)"/g)) used.add(m[1]);
+  for (const key of used) if (!(key in (locales.en || {}))) err("script.js", null, `t("${key}") нет в src/locales/en.json`);
+  notes.push(`локалей: ${enKeys.length} ключей`);
 }
 
 /* ------------------------------------------------- 2. HTML: теги, id, ссылки */

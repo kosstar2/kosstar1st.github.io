@@ -50,6 +50,7 @@ jobs:
           status=0
           for route in / /ru/ /index.html /ru/index.html /oracle.html /ru/oracle.html /404.html /ru/404.html \
                        /styles.css /script.js /logs.js /boot.mp3 /decrypt.mp3 \
+                       /src/i18n.js /src/locales/en.json /src/locales/ru.json \
                        /assets/nuke.mp3 /assets/cursor-96.png /assets/og-image.png \
                        /assets/countries-110m.json /assets/fonts/vt323-latin-400-normal.woff2; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$route")
